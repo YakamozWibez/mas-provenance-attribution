@@ -1,0 +1,18 @@
+=== PRIMARY (M errors, stripped view, correct answer shown, pairs 183) ===
+H1  effect of sources (replication)        +0.279 [+0.197, +0.361]  -> REPLICATED
+H2  observed - predicted from k            -0.021 [-0.107, +0.062]  -> SUPPORTED
+H3  observed - predicted from k*_B         +0.154 [+0.055, +0.250]  -> B (accessibility): sources help beyond what k* predicts
+
+=== SECONDARY ===
+H4  J(order resolves) - J(order does not)  +0.071 [-0.062, +0.196]  (n 121 vs 46)
+H5a no answer: J change, stripped, no sources   +0.000 [-0.041, +0.045]
+H5b no answer: effect of sources (stripped)     +0.284 [+0.197, +0.366]
+H5  effect without answer - with answer         +0.005 [-0.077, +0.093]  -> not supported
+    desc. effect of sources, full traces, no answer +0.011 [-0.016, +0.044]
+H6  P(structured + sources) - P(free)           -0.128 [-0.170, -0.087]  (n 400) -> SUPPORTED (cost)
+    desc. P(libera+prov) - P(free)  -0.072 [-0.110, -0.035]
+    desc. P(strutt) - P(free)  -0.068 [-0.107, -0.028]
+
+=== DESCRIPTIVE ===
+effect of sources, full traces, answer shown   +0.011 [-0.022, +0.044]
+U errors: effect of sources, stripped          +0.056 [+0.029, +0.086]
