@@ -1,72 +1,55 @@
-# Pipeline (v6)
+# Provenance and attribution in LLM multi-agent systems
 
-A chain of three agents, four conditions (structure × declared sources) and two task families:
-- `math`: multi-step problems (GSM8K test set, 1,319 problems, MIT licence; file in `data/`);
-- `qa`: multi-document questions (HotpotQA dev distractor, CC BY-SA 4.0). This file has to be downloaded; see below.
+**Question.** At equal task and budget, what happens when the agents of an LLM multi-agent system are forced to use structured messages and to declare their sources?
 
-For every task and condition:
-1. clean runs, 3 repetitions with majority vote;
-2. two kinds of injected error, kept only when they change the final answer:
-   - **U**: a fabricated value that appears nowhere;
-   - **M**: a misbinding, i.e. a true value taken from another sentence of the task.
+1. How much does error attribution improve, and for which kind of error?
+2. How does task performance change?
 
-Visibility is `"spec"`: only agent 1 sees the task text, so later agents cannot silently fix an error by re-reading it.
+Author: Emme, Independent Scholar, Italy. Exploratory work in progress.
 
-## Attribution
+## Status
 
-- **Deterministic rule** (`r2/pipeline.py`, no LLM). It returns the first element that is not supported by its allowed sources:
-  - in the conditions with sources, the allowed sources are the declared sources plus the agent's own earlier items;
-  - otherwise, everything that comes earlier.
-  Support for numbers is checked through explicit arithmetic, verbal derivations and numbers taken from the task.
-- **LLM judge** (`judge.py`). A standard post-hoc attributor ("all-at-once", as in Who&When), run on the logs already collected. It reads the task, the messages with their element ids, any declared sources, the wrong answer and the correct answer.
-
-## Commands
-
-```
-python tests.py                                                     # 32 tests, mock models, free
-python run_pilot.py --family math --data synth --llm mock           # free code check
-python run_pilot.py --family math --data gsm8k:data/gsm8k_test.jsonl --llm openai --model MODEL --dry-run
-python run_pilot.py --family math --data gsm8k:data/gsm8k_test.jsonl --llm openai --model MODEL
-python judge.py --results results/<file>.jsonl --data gsm8k:data/gsm8k_test.jsonl --model MODEL \
-                --price-in X --price-out Y [--max-tokens 4000] [--dry-run]
-python rescore.py results/<file>.jsonl                              # re-apply the current rule, no new calls
-```
-
-For OpenAI-compatible providers (Together), set `export OPENAI_BASE_URL=https://api.together.xyz/v1` and enter the key with `read -s OPENAI_API_KEY && export OPENAI_API_KEY`. Keys never go into files.
-
-## Outputs (`results/`)
-
-| File | Content |
+| Step | Outcome |
 |---|---|
-| `<tag>.jsonl` | one row per task and condition, with all raw outputs; a run resumes where it stopped |
-| `<tag>_report.txt` | per-condition table and gate |
-| `<tag>_manual_check_20.txt` | 20 cases to check by hand |
-| `<tag>_info.json` | date, model, hashes of prompts and config, full config |
-| `<tag>_judge_<model>.jsonl` and `_report.txt` | judge decisions and summary |
+| Pilot 1 (50 GSM8K) | STOP on criteria 4 and 5 |
+| Pilot 2 (50 new GSM8K) | STOP on criterion 1 (ceiling, $P_{\text{base}} = 0.92$) |
+| LLM judge on pilot 2 | sources do not help a competent attributor; the benefit seen with the deterministic rule was an artefact |
+| Pre-registration 02 | test of the theorem's prediction (non-injective case): `prereg/02_non_injective.md`, committed before the run |
+| Pre-registration 02 result | sources help when words are stripped: +0.355 [+0.161, +0.548] |
+| Pre-registration 03 | does trace ambiguity $k$ predict the value of sources? `prereg/03_ambiguity_bound.md`, committed before the run |
+| Pre-registration 03 result (100 new problems) | replicated (+0.196); ambiguity $k$ identifies hard cases (confirmed); $k$ predicting the size of the effect: inconclusive |
+| Pre-registration 04 | 400 new problems: replication, filtered ambiguity $k^*$, judge without the correct answer, performance cost: `prereg/04_replication_kstar_noanswer.md`, committed before the run |
+| Pre-registration 04 result | replicated (+0.279); $k$ predicts the size of the effect (supported); sources help beyond $k^*$ (accessibility); correct answer irrelevant; structure + sources cost −0.128 in accuracy |
 
-The report labels are in Italian:
-- `libera`: free condition;
-- `strutt`: structured condition;
-- `+prov`: with declared sources;
-- `resa`: yield;
-- `copertura`: coverage;
-- `fedeltà`: fidelity.
+Results: [`docs/pilot2_result.md`](docs/pilot2_result.md) (pilots 1–2), [`docs/results_prereg02_03.md`](docs/results_prereg02_03.md) (pre-registrations 02–03) and [`docs/results_prereg04.md`](docs/results_prereg04.md) (pre-registration 04).
 
-## Changes in v6 (after pilot 1)
+## Layout
 
-- 3 repetitions with majority vote. Instability is the share of repetition pairs whose outcomes disagree.
-- Gate criterion 4a is now `early_miss`: wrong attributions caused by a false alarm before the injected point. Criterion 5 is computed on the baseline only.
-- Improved support checker:
-  - a full stop after a number is no longer read as part of it;
-  - labels such as "Step 2" and "Agent 1" are not counted as numbers;
-  - verbal results ("yielding") are recognised;
-  - chain intermediates, fractions, and skipping of algebra.
-- Tasks from pilot 1 are excluded (`data/used_ids.txt`).
+```
+docs/      protocol (PDF, Italian) and results
+prereg/    pre-registrations, one per analysis, committed before running
+code/      Python pipeline: agents, error injection, rule, LLM judge
+results/   raw data per run (jsonl), reports, manual-check samples, judge decisions
+```
 
-## HotpotQA
+## Reproduce
 
-1. Download `hotpot_dev_distractor_v1.json` from the official README (github.com/hotpotqa/hotpot, section "Data Download").
-2. Put it in `data/`.
-3. Run with `--data hotpot:data/hotpot_dev_distractor_v1.json`.
+```
+cd code
+python3 -m venv .venv && source .venv/bin/activate && pip install openai
+python tests.py                                   # tests with mock models, free
+export OPENAI_BASE_URL=https://api.together.xyz/v1
+read -s OPENAI_API_KEY && export OPENAI_API_KEY   # never put the key in a file
+python run_pilot.py --family math --data gsm8k:data/gsm8k_test.jsonl --llm openai --model Qwen/Qwen3.5-9B
+python judge.py --results results/math_gsm8k_Qwen-Qwen3.5-9B.jsonl --data gsm8k:data/gsm8k_test.jsonl \
+                --model openai/gpt-oss-120b --price-in 0.2 --price-out 0.8 --max-tokens 4000
+```
 
-Only `bridge` questions are used by default.
+Pilot 1 was run with an earlier version of the code (v4). Its rescored numbers come from `code/rescore.py` (v6).
+
+## Data and licences
+
+- Code: MIT. Documents, pre-registrations and results: CC BY 4.0 (see `LICENSE`).
+
+- GSM8K: OpenAI, MIT licence (`code/data/GSM8K_LICENSE`).
+- `results/`: outputs generated by Qwen3.5-9B and gpt-oss-120b through Together AI.
