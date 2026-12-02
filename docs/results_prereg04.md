@@ -77,7 +77,7 @@ Paired differences in $P$ against free (descriptive): free + sources −0.072 [�
 
 ## 5. Quality checks (added after the results; exploratory)
 
-Two defects in the pipeline were found after the analysis, while checking for artefacts. They are reported here; the pre-registered analyses are unchanged.
+Four issues in the pipeline were found after the analysis, while checking for artefacts. They are reported here; the pre-registered analyses are unchanged.
 
 1. **Format tells in injected values.** When a value is swapped in (M errors), the injection sometimes carries the format of the source value. Examples:
    - "2% months" (a percentage moved into a duration);
@@ -88,10 +88,18 @@ Two defects in the pipeline were found after the analysis, while checking for ar
    - on stripped traces the judge does **worse** on these cases, both without sources (0.229 vs 0.342) and with sources (0.392 vs 0.651);
    - the effect of sources is present in both groups.
 2. **Stripping creates spurious symbols.** Removing words turns hyphens in compound words into minus signs ("wake-up" becomes "-") and splits times such as "2:15" into "2 15". This makes stripped traces noisier than intended. It affects conditions with and without sources alike.
+3. **Agent names leave digits.** When messages refer to other agents ("Agent 1 correctly identified…"), stripping keeps the "1" or "2", which then looks like data. This occurs in 283 of 644 M errors (44%), almost all with free messages: 186 with sources, 96 without, 1 structured. Because it is more frequent with sources, this noise works against the effect of sources rather than inflating it.
+4. **Errors that are "decisive" only because no final answer was given.** An injected error counts as decisive when the chain's final answer changes, including when the last agent gives no valid answer. In 71 of 644 M errors (11%; 36 without sources, 35 with) the chain ends without a final answer, usually because agent 3 reaches the output limit (600 tokens) while re-checking. In some of these cases the injected value did not change the computation (agent 2 still reached the correct result), so the true origin of the failure is agent 3, not the injected element. As an exploratory robustness check (not pre-registered), the primary analyses were rerun excluding pairs that include such a case (148 pairs instead of 183): H1 +0.297 [+0.203, +0.392]; H2 difference +0.005 [−0.089, +0.098], supported; H3 difference +0.164 [+0.057, +0.274], outcome B. The conclusions do not change.
 
-A manual check of 20 randomly drawn stripped M cases (seed 20261129) is in progress.
+**Manual check.** 20 randomly drawn stripped M cases (seed 20261129), 10 without and 10 with sources, were checked by Claude, comparing for each case the full messages exchanged by the agents with the stripped view shown to the judge. The author independently checked a sample (cases 11 and 17) and agreed. Results:
+- origin of the error correctly recorded in 19 of 20 cases, 1 doubtful (point 4);
+- spurious symbols from words (point 2) in 8 of 20 (5 without sources, 3 with);
+- format tells (point 1) in 6 of 20, 3 of them mild (a "$" dropped);
+- no judge error traceable to the code that reads the judge's answers. When the judge is wrong, it usually blames a computation of agent 2, i.e. the agent that used the wrong value rather than the one that passed it on.
 
-Both defects will be fixed before pre-registration 05: injected values will keep the format of the original value, and stripping will not create arithmetic symbols from words.
+The case-by-case record (in Italian) is `results/pilot4/manual_check_20.md`.
+
+All four issues will be addressed before pre-registration 05: injected values will keep the format of the original value; stripping will not create arithmetic symbols from words or keep digits from agent names; and a chain without a final answer will be recorded as a separate outcome rather than as a decisive error.
 
 A further limitation concerns construct validity. Injection changes the value but keeps the element's declared source. The simulated errors are therefore "slips": the agent cites the right sentence but copies the wrong number. In a "confusion" error, the agent would cite the sentence it actually copied from, so the source would agree with the wrong value. In that case sources may not help, or may even mislead. Pre-registration 05 is planned with naturally occurring errors to address this.
 
@@ -108,14 +116,15 @@ In terms of the framing in `docs/results_prereg02_03.md` (section 4): the inform
 
 - One agent model, one judge, one task family (GSM8K).
 - Errors are injected value errors, almost always at agent 1; reasoning errors are not covered. About a third of M errors carry a format tell, and all keep a correct declared source ("slips"; section 5).
-- Words are removed artificially, with some spurious symbols (section 5); natural loss of meaning was not tested.
+- Words are removed artificially, with some spurious symbols and digits from agent names (section 5); natural loss of meaning was not tested.
+- About 11% of decisive M errors are decisive only because the chain gave no final answer; excluding them does not change the conclusions (section 5).
 - $k^*_B$ models only two cues (arithmetic and order).
 - The judge is told that the final answer is wrong.
 - The order of the four judge runs and the use of 16 parallel workers do not affect the protocol. The judge's spending cap was raised from 2 to 6.5 USD only to pass the worst-case pre-check; actual spending stayed within the pre-registered 2 USD per run.
 
 ## 8. Next steps
 
-- Pre-registration 05: multi-document questions (HotpotQA), with meaning lost naturally (pronouns, summaries, compact messages) rather than removed by us, naturally occurring errors, and the two defects of section 5 fixed.
+- Pre-registration 05: multi-document questions (HotpotQA), with meaning lost naturally (pronouns, summaries, compact messages) rather than removed by us, naturally occurring errors, and the issues of section 5 fixed.
 - Then tool-using agents passing structured data (pre-registration 06).
 - Ideas queued: a hybrid "zone + judge" attributor (a mechanical filter using sources and $k$, then the LLM chooses), and the risk of forged provenance.
 
