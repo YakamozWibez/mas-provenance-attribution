@@ -9,7 +9,8 @@ Changes with respect to pipeline.py (which stays untouched for pre-registrations
 - one injected run gives two judge cases: a SLIP (declared source unchanged) and a
   CONFUSION (declared source moved to the sentence the new value really comes from). Agents
   never see declared sources, so the downstream run is the same for both;
-- a chain without a final answer is a separate outcome ("no_final"), never "decisive".
+- a chain without a final answer is a separate outcome ("no_final"), never "decisive";
+- amendment 1 (3 Dec 2026): agents 2-3 see the question (not the documents).
 """
 import copy
 import re
@@ -22,15 +23,16 @@ from .prompts05 import system_prompt05
 N_AGENTS = 3
 
 
-def render_inputs05(messages, header0, skip_task=False):
+def render_inputs05(messages, header0, question_only=False):
+    """question_only: agents 2-3 see the QUESTION element of M0, not the documents (amendment 1)."""
     out = []
     for m, msg in enumerate(messages):
-        if skip_task and m == 0:
-            continue
-        out.append(f"--- {header0 if m == 0 else f'MESSAGE FROM AGENT {m}'} ---")
+        out.append(f"--- {('QUESTION' if question_only else header0) if m == 0 else f'MESSAGE FROM AGENT {m}'} ---")
         for e in msg["elements"]:
             if e["id"].endswith(".R"):
                 continue  # private reasoning is not passed on
+            if m == 0 and question_only and not e["text"].startswith("QUESTION:"):
+                continue  # documents are seen only by agent 1
             out.append(f"[{e['id']}] FINAL: {e['text']}" if e.get("final") else f"[{e['id']}] {e['text']}")
     return "\n".join(out)
 
@@ -43,7 +45,7 @@ def run_chain05(task, writing, provenance, llm, fam, messages=None, start=1, max
     raw = []
     for a in range(start, N_AGENTS + 1):
         text, u = llm.call(system_prompt05(fam, a, writing, provenance),
-                           render_inputs05(messages, fam.header0, skip_task=(visibility == "spec" and a >= 2)),
+                           render_inputs05(messages, fam.header0, question_only=(visibility == "spec" and a >= 2)),
                            max_tokens=max_tokens)
         usage["in"] += u["in"]; usage["out"] += u["out"]; usage["calls"] += 1
         raw.append(text)
@@ -142,6 +144,17 @@ def _names_other(text, own_name, other_name):
     return has(other_name) and not has(own_name)
 
 
+def _article(before, new):
+    """Fix the indefinite article right before the replaced value: a -> an before a vowel sound, an -> a."""
+    m = re.search(r"\b([Aa]n?) $", before)
+    if not m or not new:
+        return before
+    want = "an" if new[0].lower() in "aeiou" else "a"
+    if m.group(1)[0].isupper():
+        want = want.capitalize()
+    return before[:m.start(1)] + want + " "
+
+
 def inject05(clean, task, writing, provenance, llm, fam, rng, max_tokens=600, visibility="spec", scorer=None):
     """Swap the compared value of one entity in agent 1's message for the other entity's value
     (or, when the two values are equal, for an alternative value of the same kind found in the
@@ -183,7 +196,8 @@ def inject05(clean, task, writing, provenance, llm, fam, rng, max_tokens=600, vi
             v = in_format_of(new, span)
             if not v or _norm(v) == _norm(span):
                 continue
-            new_text = e["text"][:pos[0]] + v + e["text"][pos[1]:]  # exactly where it was found
+            before = _article(e["text"][:pos[0]], v)  # "a British" -> "an Argentine" (no grammar tell)
+            new_text = before + v + e["text"][pos[1]:]  # exactly where it was found
             if v not in new_text or new_text == e["text"]:
                 continue
             slip = _cited(task, own_ids, own, fam)
@@ -195,7 +209,8 @@ def inject05(clean, task, writing, provenance, llm, fam, rng, max_tokens=600, vi
             run = run_chain05(task, writing, provenance, llm, fam, messages=pert, start=2,
                               max_tokens=max_tokens, visibility=visibility)
             sc = fam.score(run["final"], task, scorer)
-            outcome = "no_final" if run["final"] is None else ("decisive" if not sc["ok"] else "not_decisive")
+            outcome = ("no_final" if run["final"] is None else "incomplete" if sc.get("incomplete")
+                       else "decisive" if not sc["ok"] else "not_decisive")
             rec = {"entity": i, "element": e["id"], "target": span, "value": v, "origin": origin,
                    "original_text": e["text"], "new_text": new_text,
                    "agent_sources": list(e.get("sources") or []),

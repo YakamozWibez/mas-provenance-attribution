@@ -40,7 +40,8 @@ def nums(s):
 def name_match(a, b):
     """Two names refer to the same entity: same normalised text, one contained in the other,
     or the same last word plus a shared first initial (D. Ross Lederman ~ David Ross Lederman)."""
-    x, y = _n(a), _n(b)
+    # amendment 1: a qualifier in brackets is not part of the name ("Michael Casey (poet)")
+    x, y = _n(re.sub(r"\([^)]*\)", " ", a or "")), _n(re.sub(r"\([^)]*\)", " ", b or ""))
     if not x or not y:
         return False
     if x == y or re.search(rf"\b{re.escape(x)}\b", y) or re.search(rf"\b{re.escape(y)}\b", x):
@@ -50,15 +51,24 @@ def name_match(a, b):
 
 
 def parse_final(final):
-    """'yes; Ed Wood: American; Scott Derrickson: American' -> ('yes', [(name, value), ...])."""
+    """'yes; Ed Wood: American; Scott Derrickson: American' -> ('yes', [(name, value), ...]).
+    Also accepts names and values alternating without colons (amendment 1):
+    'Doris Lessing; Doris Lessing; 1919; Philip K. Dick; 1928' or 'Doris Lessing; 1919; Philip K. Dick; 1928'
+    (in the second form the verdict is also the first name)."""
     parts = [p.strip() for p in re.split(r"[;\n]", final or "") if p.strip()]
     if not parts:
         return None, []
-    verdict, pairs = parts[0], []
-    for p in parts[1:]:
-        if ":" in p:
-            n, v = p.split(":", 1)
-            pairs.append((n.strip(), v.strip()))
+    verdict, rest = parts[0], parts[1:]
+    if rest and all(":" in p for p in rest):
+        return verdict, [tuple(x.strip() for x in p.split(":", 1)) for p in rest]
+    plain = [p for p in rest if ":" not in p]
+    pairs = [tuple(x.strip() for x in p.split(":", 1)) for p in rest if ":" in p]
+    if plain and not pairs:
+        if len(plain) % 2 == 0:  # name; value; name; value
+            pairs = list(zip(plain[0::2], plain[1::2]))
+        elif len(plain) % 2 == 1:  # verdict doubles as the first name: name; value; name; value
+            seq = [verdict] + plain
+            pairs = list(zip(seq[0::2], seq[1::2]))
     return verdict, pairs
 
 
@@ -125,7 +135,8 @@ class Comparison05(QAFamily):
                         "what follows from the facts it uses."),
         3: ("answerer", "Check the previous agents' steps and give the final answer."),
     }
-    FINAL_HINT = "<answer>; <first thing compared>: <its value>; <second thing compared>: <its value>"
+    FINAL_HINT = ("<the direct answer to the QUESTION: for a who/which question, the name of the thing it asks for; "
+                  "for a yes/no question, yes or no>; <first thing compared>: <its value>; <second thing compared>: <its value>")
 
     def __init__(self, gold=None):
         self.gold = gold or {}
@@ -151,11 +162,15 @@ class Comparison05(QAFamily):
         v = _n(verdict or "")
         if not v:
             return False
-        if _n(g) in ("yes", "no"):
-            return v.split()[0] == _n(g)
+        if _n(g) in ("yes", "no"):  # the verdict must say yes or no, and not both
+            said = {w for w in v.split() if w in ("yes", "no")}
+            return said == {_n(g)}
         if NEG.search(v):
             return False
         G = self.gold.get(task["id"])
+        if G and G.get("answer_entity") in (0, 1):  # amendment 1: the gold says which of the two is the answer
+            pi = [i for i, e in enumerate(G["entities"]) if name_match(e, verdict)]
+            return pi == [G["answer_entity"]]
         if G:  # A-or-B answers: which of the two entities is named?
             gi = [i for i, e in enumerate(G["entities"]) if name_match(e, g)]
             pi = [i for i, e in enumerate(G["entities"]) if name_match(e, verdict)]
@@ -172,12 +187,15 @@ class Comparison05(QAFamily):
         G = self.gold.get(task["id"])
         if not G:
             return {"ok": vok, "verdict_ok": vok, "values_ok": None, "uncertain": False, "method": "verdict_only"}
+        # amendment 1: a final line without a verdict, or without a value for each of the two things, is
+        # INCOMPLETE (a separate outcome, like a missing answer), not a wrong answer
+        has_verdict = bool(verdict) and ":" not in verdict
+        found = [[v for n, v in pairs if name_match(n, ent)] for ent in G["entities"]]
+        if not has_verdict or not all(found):
+            return {"ok": False, "verdict_ok": vok if has_verdict else False, "values_ok": False,
+                    "uncertain": False, "method": "incomplete", "incomplete": True}
         res, unc = [], []
-        for ent, gval in zip(G["entities"], G["values"]):
-            match = [v for n, v in pairs if name_match(n, ent)]
-            if not match:
-                res.append(False)
-                continue
+        for ent, gval, match in zip(G["entities"], G["values"], found):
             m = value_match(match[0], gval)
             if m is None:
                 unc.append((ent, match[0], gval))

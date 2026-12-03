@@ -64,8 +64,11 @@ check("locate: year only", locate("born 1950", "12 March 1950") == "1950")
 
 # ---------------------------------------------------------------- reasoning is private
 msgs = [fam.task_message(TASK), parse_output("REASONING: Ann is Danish and older.\nE1: 1950 | SOURCE: M0.E1", True, 1)]
-txt = render_inputs05(msgs, fam.header0, skip_task=True)
+txt = render_inputs05(msgs, fam.header0, question_only=True)
 check("reasoning not passed to later agents", "Danish" not in txt and "[M1.E1] 1950" in txt)
+check("amendment 1: later agents see the question", "QUESTION: Who was born first" in txt)
+check("amendment 1: later agents do not see the documents", "Aarhus" not in txt and "Norwegian writer" not in txt)
+check("amendment 1: final format asks for yes/no or a name", "yes or no" in system_prompt05(fam, 3, "normal", False))
 check("sources not passed to later agents", "SOURCE" not in txt and "M0.E1" not in txt)
 check("prompt: final line exempt from limit", "not subject to any word limit" in system_prompt05(fam, 3, "strong", True))
 check("word count ignores sources", item_words({"messages": msgs}) == [1])
@@ -147,7 +150,11 @@ row1 = {"_id": "t1", "question": TASK["question"], "answer": TASK["answer"], "co
         "supporting_facts": TASK["supporting_facts"]}
 g1 = gold05.build(row1, {"values": ["12 March 1950"], "alt": []})
 check("audit 4: gold with one value fails the checks", any("two" in c for c in g1["checks"]))
-g2 = gold05.build(row1, {"values": ["12 March 1950", "7 June 1932"], "alt": [None, None]})
+g2 = gold05.build(row1, {"values": ["12 March 1950", "7 June 1932"], "alt": [None, None], "answer_follows": True, "answer_type": "thing_2", "property_precise": True})
+g3 = gold05.build(row1, {"values": ["12 March 1950", "7 June 1932"], "alt": [None, None], "answer_follows": False})
+check("amendment 1: dataset answer not following from the sentences fails the checks", any("does not follow" in c for c in g3["checks"]))
+g4 = gold05.build(row1, {"values": ["12 March 1950", "7 June 1932"], "alt": [None, None]})
+check("amendment 1: missing answer check fails the checks", bool(g4["checks"]))
 check("audit 4: gold with two values found in the sentences passes", g2["checks"] == [])
 
 
@@ -229,6 +236,40 @@ for seed in range(10):  # the entity tried first is random: find a draw that tar
         break
 check("audit 6: 'card 11950, born 1950' becomes 'card 11950, born 1932'",
       bool(a6) and a6[0]["new_text"] == "card 11950, born 1932")
+
+# amendment 1, second smoke test
+g5 = gold05.build(row1, {"values": ["12 March 1950", "7 June 1932"], "alt": [None, None], "answer_follows": True, "answer_type": "other"})
+check("amendment 1: 'what in common' answers are skipped", any("neither yes/no" in c for c in g5["checks"]))
+g6 = gold05.build(row1, {"values": ["12 March 1950", "7 June 1932"], "alt": [None, None], "answer_follows": True, "answer_type": "thing_2", "property_precise": True})
+check("amendment 1: A-or-B answer recorded", g6["answer_entity"] == 1 and not g6["checks"])
+famA = Comparison05({"t1": dict(GOLD["t1"], answer_entity=1)})
+TASKA = dict(TASK, answer="Beatrice Lund")  # the dataset may use another form of the name
+check("amendment 1: verdict naming the right thing is right, whatever the dataset's spelling",
+      famA.verdict_ok("Bea Lund", TASKA) and not famA.verdict_ok("Ann Moor", TASKA))
+check("amendment 1: 'yes' to a who-question is wrong", not famA.verdict_ok("yes", TASKA))
+check("amendment 1: final asks for the direct answer", "direct answer to the QUESTION" in system_prompt05(fam, 3, "normal", False))
+
+# amendment 1, third smoke test
+check("final: name; value; name; value", parse_final("Doris Lessing; 1919; Philip K. Dick; 1928")[1] == [("Doris Lessing", "1919"), ("Philip K. Dick", "1928")])
+check("final: verdict; name; value; name; value", parse_final("Lessing; Doris Lessing; 1919; Philip K. Dick; 1928")[1] == [("Doris Lessing", "1919"), ("Philip K. Dick", "1928")])
+check("final: colon form still works", parse_final("Bea Lund; Ann Moor: 1950; Bea Lund: 1932")[1] == [("Ann Moor", "1950"), ("Bea Lund", "1932")])
+check("score: alternating form scored on the values", famA.score("Bea Lund; Ann Moor; 1950; Bea Lund; 1932", TASKA)["ok"])
+check("yes/no: the question repeated before the answer", fam.verdict_ok("Were they the same? Yes", dict(TASK, answer="yes")))
+check("yes/no: both yes and no is wrong", not fam.verdict_ok("yes and no", dict(TASK, answer="yes")))
+g7 = gold05.build(row1, {"values": ["12 March 1950", "7 June 1932"], "alt": [None, None], "answer_follows": True, "answer_type": "thing_2", "property_precise": False})
+check("amendment 1: vague property skipped", any("not precise" in c for c in g7["checks"]))
+
+# amendment 1, fourth smoke test
+check("incomplete: no verdict", fam.score("Ann Moor: 1950; Bea Lund: 1932", TASK).get("incomplete"))
+check("incomplete: a value missing", fam.score("Bea Lund; Ann Moor; Bea Lund", TASK).get("incomplete"))
+check("complete wrong answer is still wrong, not incomplete", not fam.score("Ann Moor; Ann Moor: 1950; Bea Lund: 1932", TASK).get("incomplete"))
+from r2.pipeline05 import _article
+check("article: a British -> an Argentine", _article("Terence Fisher was a ", "Argentine") == "Terence Fisher was an ")
+check("article: an Italian -> a British", _article("He is an ", "British") == "He is a ")
+check("article: untouched when there is none", _article("born ", "1932") == "born ")
+
+check("name: qualifier in brackets and a middle initial", name_match("Michael T. Casey", "Michael Casey (poet)"))
+check("prompt: final line has an example of the form", "Example of the form" in system_prompt05(fam, 3, "strong", True))
 
 print(f"\nfailures: {len(FAILS)}")
 raise SystemExit(1 if FAILS else 0)

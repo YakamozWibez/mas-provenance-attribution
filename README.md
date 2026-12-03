@@ -21,6 +21,7 @@ Author: Emme, Independent Scholar, Italy. Exploratory work in progress.
 | Pre-registration 04 | 400 new problems: replication, filtered ambiguity $k^*$, judge without the correct answer, performance cost: `prereg/04_replication_kstar_noanswer.md`, committed before the run |
 | Pre-registration 04 result | replicated (+0.279); $k$ predicts the size of the effect (supported); sources help beyond $k^*$ (accessibility); correct answer irrelevant; structure + sources cost −0.128 in accuracy |
 | Pre-registration 05a (pilot) | feasibility pilot on HotpotQA comparison questions: agents write short messages themselves, natural and injected errors (slips and confusions); go/no-go criteria only, no effect measured: `prereg/05a_pilot_hotpotqa.md`, audited (`docs/audit_05a.md`) and committed before the run |
+| Pre-registration 05a, amendment 1 | four technical smoke tests on excluded development questions showed mostly false errors (agents 2–3 did not see the question, dataset labelling mistakes, final-line formats); nine changes, one criterion added (incomplete final lines), criteria 1–8 unchanged, committed before the pilot: `prereg/05a_amendment_1.md`, outputs in `results/smoke_05a/` |
 
 Results: [`docs/pilot2_result.md`](docs/pilot2_result.md) (pilots 1–2), [`docs/results_prereg02_03.md`](docs/results_prereg02_03.md) (pre-registrations 02–03) and [`docs/results_prereg04.md`](docs/results_prereg04.md) (pre-registration 04).
 

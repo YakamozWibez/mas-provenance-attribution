@@ -52,6 +52,8 @@ def run_one(task, w, p, llm, fam, cfg, rng, scorer):
     clean = run_chain05(task, w, p, llm, fam, max_tokens=cfg["max_tokens"], visibility=vis)
     sc = fam.score(clean["final"], task, scorer)
     outcome = "no_final" if clean["final"] is None else ("correct" if sc["ok"] else "wrong")
+    if outcome == "wrong" and sc.get("incomplete"):
+        outcome = "incomplete"  # amendment 1: no verdict or a missing value: separate outcome
     if outcome == "wrong" and sc.get("uncertain"):
         outcome = "uncertain"  # only when no scorer model is given
     words = item_words(clean)
@@ -123,8 +125,8 @@ def run_all(tasks, llm, fam, cfg, out_path, budget=None, workers=1, scorer=None,
 def pilot_report(rows, word_limit=8):
     """Feasibility numbers for the pilot criteria (no judge, no effect of sources)."""
     L = ["PER CONDITION (natural runs)",
-         f"{'cond':14s}{'n':>5s}{'correct':>9s}{'wrong':>8s}{'nofinal':>9s}{'uncert':>8s}"
-         f"{'words/it':>9s}{'<=8w':>7s}{'samek':>7s}"]
+         f"{'cond':14s}{'n':>5s}{'correct':>9s}{'wrong':>8s}{'nofinal':>9s}{'incompl':>8s}{'uncert':>8s}"
+         f"{'words/it':>9s}{'<=8w':>7s}{'samek':>7s}{'m1empty':>8s}"]
     for w in LEVELS:
         for p in (False, True):
             rs = [r for r in rows if r["cond"] == cname(w, p)]
@@ -136,10 +138,12 @@ def pilot_report(rows, word_limit=8):
             ws = [x for r in rs for x in r["words"]]
             same = sum(_has_twin(r["run"]["messages"]) for r in rs) / n
             L.append(f"{cname(w, p):14s}{n:5d}{frac('correct'):9.3f}{frac('wrong'):8.3f}{frac('no_final'):9.3f}"
+                     f"{frac('incomplete'):8.3f}"
                      f"{unc:8.3f}{(sum(ws) / len(ws) if ws else 0):9.1f}"
-                     f"{(sum(x <= word_limit for x in ws) / len(ws) if ws else 0):7.3f}{same:7.3f}")
+                     f"{(sum(x <= word_limit for x in ws) / len(ws) if ws else 0):7.3f}{same:7.3f}"
+                     f"{sum(_m1_empty(r['run']['messages']) for r in rs) / n:8.3f}")
     L.append("\nINJECTED TRACK (on correct natural runs)")
-    L.append(f"{'cond':14s}{'base':>6s}{'decisive':>10s}{'no_final':>10s}{'not_dec':>9s}{'no_target':>11s}"
+    L.append(f"{'cond':14s}{'base':>6s}{'decisive':>10s}{'no_final':>10s}{'incompl':>9s}{'not_dec':>9s}{'no_target':>11s}"
              f"{'mean k':>8s}{'k slip':>8s}{'k conf':>8s}{'indist':>8s}{'srcbad':>8s}")
     for w in LEVELS:
         for p in (False, True):
@@ -154,13 +158,30 @@ def pilot_report(rows, word_limit=8):
                 v = [d[key] for d in dec if d.get(key) is not None]
                 return sum(v) / len(v) if v else float("nan")
             L.append(f"{cname(w, p):14s}{n:6d}{len(dec) / n:10.3f}{outs.count('no_final') / max(1, len(outs)):10.3f}"
+                     f"{outs.count('incomplete') / max(1, len(outs)):9.3f}"
                      f"{outs.count('not_decisive') / max(1, len(outs)):9.3f}{notarget / n:11.3f}"
                      f"{mk('k'):8.2f}{mk('k_slip'):8.2f}{mk('k_confusion'):8.2f}"
                      f"{sum(bool(d.get('indistinguishable')) for d in dec):8d}"
                      f"{sum(d.get('source_check') != 'ok' for d in dec):8d}")
+    L.append("\nINCOMPLETE FINAL LINES, with vs without sources (criterion 9 and commitment 1)")
+    for w in LEVELS:
+        parts = []
+        for p in (False, True):
+            rs = [r for r in rows if r["cond"] == cname(w, p)]
+            inj = [o for r in rs if r["inj"] for o in r["inj"]["outcomes"]]
+            if rs:
+                parts.append(f"{'with' if p else 'without'} sources: natural {sum(r['outcome'] == 'incomplete' for r in rs) / len(rs):.3f}"
+                             f", injected reruns {inj.count('incomplete') / max(1, len(inj)):.3f}")
+        if parts:
+            L.append(f"  {w:7s} " + " | ".join(parts))
     tin = sum(r["tokens_in"] for r in rows); tout = sum(r["tokens_out"] for r in rows)
     L.append(f"\nCALLS {sum(r['calls'] for r in rows)} | TOKENS IN {tin} | TOKENS OUT {tout}")
     return "\n".join(L)
+
+
+def _m1_empty(messages):
+    """Agent 1 wrote no transmitted item (for example it ran out of tokens while reasoning)."""
+    return not [e for e in messages[1]["elements"] if not e["id"].endswith(".R") and not e.get("final")]
 
 
 def _has_twin(messages):
@@ -195,6 +216,8 @@ def main():
     if bad:
         print(f"{len(bad)} questions skipped: gold values missing or failing the checks (listed in skipped_gold.txt)")
     ids = [i for i in ids if i not in bad]
+    if cfg.get("n_questions") and len(ids) > cfg["n_questions"]:
+        ids = ids[:cfg["n_questions"]]  # amendment 1: the first n eligible questions, in file order
     tasks = load_tasks(a.data, ids)
     cfg_hash = hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:16]
     print(f"questions {len(tasks)} | model {a.llm}:{a.model} | prompts {prompts_hash05(fam)} | config {cfg_hash}")

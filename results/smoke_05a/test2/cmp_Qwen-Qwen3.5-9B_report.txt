@@ -1,0 +1,19 @@
+PER CONDITION (natural runs)
+cond              n  correct   wrong  nofinal  uncert words/it   <=8w  samek
+normal            3    0.333   0.667    0.000   0.000      7.0  0.773  0.000
+normal+prov       3    0.333   0.667    0.000   0.000      9.4  0.632  0.000
+light             3    0.333   0.667    0.000   0.000      4.3  1.000  0.000
+light+prov        3    0.333   0.667    0.000   0.000      5.3  1.000  0.000
+strong            3    0.333   0.667    0.000   0.000      2.0  1.000  0.667
+strong+prov       3    0.333   0.667    0.000   0.000      2.8  1.000  0.333
+
+INJECTED TRACK (on correct natural runs)
+cond            base  decisive  no_final  not_dec  no_target  mean k  k slip  k conf  indist  srcbad
+normal             1     0.000     0.000    0.000      1.000     nan     nan     nan       0       0
+normal+prov        1     0.000     0.000    0.000      1.000     nan     nan     nan       0       0
+light              1     0.000     0.000    0.000      1.000     nan     nan     nan       0       0
+light+prov         1     0.000     0.000    0.000      1.000     nan     nan     nan       0       0
+strong             1     0.000     0.000    0.000      1.000     nan     nan     nan       0       0
+strong+prov        1     0.000     0.000    0.000      1.000     nan     nan     nan       0       0
+
+CALLS 54 | TOKENS IN 46410 | TOKENS OUT 6679

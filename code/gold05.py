@@ -3,6 +3,8 @@
 The two compared entities and their supporting sentences come from the dataset
 (supporting_facts). A strong model reads ONLY the question, the answer and the supporting
 sentences of each entity, and writes the compared value of each entity, copied as written.
+It also says whether the dataset's answer follows from those sentences (amendment 1: HotpotQA
+contains labelling mistakes; questions where it does not are skipped and counted).
 It also proposes, for each entity, an ALTERNATIVE value of the same kind taken verbatim from
 the other (distractor) documents; it is used for injection only when the two values are equal.
 Code then checks every output against the documents and marks what fails (column "checks").
@@ -26,9 +28,15 @@ SYSTEM = (
     "for each thing, as a short phrase copied from its sentences (for example a date, a nationality, "
     "a number, a type). Then, for each thing, find in the OTHER documents a different value of the same "
     "kind (for example another date or another nationality), copied exactly, with the document title "
-    "and the sentence number where it appears; write null if there is none.\n"
+    "and the sentence number where it appears; write null if there is none. Finally, say whether the given "
+    "ANSWER really follows from the two things' sentences (true or false): datasets contain mistakes. "
+    "Also say what kind of answer it is: \"yes_no\", \"thing_1\" or \"thing_2\" (the answer names THING 1 or "
+    "THING 2, possibly with another form of the name), or \"other\". Finally, say whether the compared "
+    "property is PRECISE, i.e. a fact that can be checked without judgement (a date, a year, a number, a place, a "
+    "nationality, a membership): true; or VAGUE (a type, a genre, a role, a description): false.\n"
     'Answer with JSON only: {"property": "...", "values": ["<value 1>", "<value 2>"], '
-    '"alt": [{"value": "...", "title": "...", "sentence": <n>} or null, {...} or null]}'
+    '"alt": [{"value": "...", "title": "...", "sentence": <n>} or null, {...} or null], "answer_follows": true or false, '
+    '"answer_type": "yes_no" | "thing_1" | "thing_2" | "other", "property_precise": true or false}'
 )
 
 
@@ -88,6 +96,18 @@ def build(task_row, out_json):
     rec["values"] = vals[:2]
     if len(vals) != 2 or not all(vals):
         rec["checks"].append(f"expected two non-empty values, got {len(vals)}")
+    at = out_json.get("answer_type")
+    rec["answer_type"] = at
+    if at in ("thing_1", "thing_2"):
+        rec["answer_entity"] = 0 if at == "thing_1" else 1
+    elif at != "yes_no":
+        rec["checks"].append("the answer is neither yes/no nor one of the two things (amendment 1)")
+    if at == "yes_no" and _norm(task_row["answer"]) not in ("yes", "no"):
+        rec["checks"].append("answer type yes_no but the answer is not yes or no")
+    if out_json.get("property_precise") is not True:
+        rec["checks"].append("the compared property is not precise (amendment 1)")
+    if out_json.get("answer_follows") is not True:
+        rec["checks"].append("the dataset answer does not follow from the supporting sentences (amendment 1)")
     if len(set(titles[:2])) != 2:
         rec["checks"].append("the two entities are not distinct")
     for k, (t, v) in enumerate(zip(titles[:2], vals)):
@@ -116,7 +136,8 @@ class MockGold:
             y = re.findall(r"\b1[0-9]{3}\b|\b20[0-9]{2}\b", block)
             w = re.findall(r"\b(?:[A-Z][a-z]+an|[A-Z][a-z]+ish|[A-Z][a-z]+ese)\b", block)
             vals.append(y[0] if y else None)  # no year: the check fails, the question is skipped
-        return json.dumps({"property": "mock", "values": vals, "alt": [None, None]}), {"in": 0, "out": 0}
+        return json.dumps({"property": "mock", "values": vals, "alt": [None, None], "answer_follows": True,
+                           "answer_type": "thing_1", "property_precise": True}), {"in": 0, "out": 0}
 
 
 def main():

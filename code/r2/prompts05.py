@@ -14,7 +14,7 @@ WRITING = {
                "what it refers to. Declared sources do not count towards the limit."),
 }
 FORMAT = ("Use exactly this format, one item per line, and nothing else:\n"
-          "REASONING: <your private reasoning, written before any item; it is NOT passed to the next agents>\n"
+          "REASONING: <your private reasoning, brief, written before any item; it is NOT passed to the next agents>\n"
           "E1: <item>\nE2: <item>\n...")
 PROV = ("Every item must declare where its information comes from, using the ids shown in brackets in "
         "the input (for example M0.E1 or M1.E2). Cite only ids that contain the information you use. "
@@ -31,7 +31,8 @@ def system_prompt05(fam, role, writing, provenance):
         fin = f"End with a last line: FINAL: {fam.FINAL_HINT}"
         if provenance:
             fin += " | SOURCE: <ids>"
-        parts.append(fin + "\nThe FINAL line is not subject to any word limit.")
+        parts.append(fin + "\nExample of the form (not of the content): FINAL: yes; Paris: France; Lyon: France"
+                     "\nThe FINAL line is not subject to any word limit.")
     parts.append(f"CONDITION: writing={writing} provenance={int(provenance)}")
     return "\n".join(parts)
 
