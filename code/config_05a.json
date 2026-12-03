@@ -1,0 +1,12 @@
+{
+  "_note": "Pilot 05a (feasibility only). HotpotQA dev distractor, comparison questions. One natural run per question and condition.",
+  "seed": 20261203,
+  "n_questions": 60,
+  "max_tokens": 600,
+  "temperature": 0.0,
+  "visibility": "spec",
+  "workers": 8,
+  "scorer_model": "openai/gpt-oss-120b",
+  "extra_body": {"chat_template_kwargs": {"enable_thinking": false}},
+  "budget": {"max_calls": 4000, "max_cost_usd": 2.0, "price_in_per_mtok": 0.17, "price_out_per_mtok": 0.25}
+}

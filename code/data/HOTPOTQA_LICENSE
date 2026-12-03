@@ -1,0 +1,10 @@
+HotpotQA (Yang, Qi, Zhang, Bengio, Cohen, Salakhutdinov, Manning, 2018, "HotpotQA: A Dataset for Diverse,
+Explainable Multi-hop Question Answering", EMNLP) is distributed under the Creative Commons
+Attribution-ShareAlike 4.0 licence (https://creativecommons.org/licenses/by-sa/4.0/), as stated in the
+official README (github.com/hotpotqa/hotpot, section "License").
+
+File used: validation-00000-of-00001.parquet from https://huggingface.co/datasets/hotpotqa/hotpot_qa
+(config "distractor"), SHA-256 c20b638ca82b21d04fe12e14ff417ad05153d4d215a65de54497fca4e972f7c6,
+converted to the original JSON format with code/convert_hotpot.py (7,405 questions).
+Files derived from it in this repository (question ids, extracted values, model outputs) are shared
+under the same licence.

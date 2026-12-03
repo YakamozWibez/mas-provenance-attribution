@@ -1,0 +1,234 @@
+"""Tests for the pre-registration 05 code (no model calls, no cost).  python tests05.py"""
+import json
+import random
+
+from r2.fam05 import Comparison05, MockScorer, name_match, parse_final, value_match
+from r2.fmt import parse_output
+from r2.pipeline05 import in_format_of, inject05, item_words, judge_messages, locate, render_inputs05, run_chain05
+from r2.prompts05 import system_prompt05
+from run05 import k_lookalike
+
+FAILS = []
+
+
+def check(name, cond):
+    print(("OK   " if cond else "FAIL ") + name)
+    if not cond:
+        FAILS.append(name)
+
+
+TASK = {"id": "t1", "question": "Who was born first, Ann Moor or Bea Lund?", "answer": "Bea Lund",
+        "context": [["Ann Moor", ["Ann Moor (born 12 March 1950) is a Danish painter.", "She lives in Aarhus."]],
+                    ["Carl Eng", ["Carl Eng (born 3 May 1941) is a Swedish actor."]],
+                    ["Bea Lund", ["Bea Lund (born 7 June 1932) is a Norwegian writer."]]],
+        "supporting_facts": [["Ann Moor", 0], ["Bea Lund", 0]]}
+GOLD = {"t1": {"id": "t1", "entities": ["Ann Moor", "Bea Lund"], "values": ["12 March 1950", "7 June 1932"],
+               "support": [[["Ann Moor", 0]], [["Bea Lund", 0]]], "alt": [None, None]}}
+fam = Comparison05(GOLD)
+
+# ---------------------------------------------------------------- scoring
+check("value: same date in other words", value_match("March 12, 1950", "12 March 1950"))
+check("value: year only agrees", value_match("1950", "12 March 1950"))
+check("value: day alone is not the date", value_match("12", "12 March 1950") is not True)
+check("value: wrong year", value_match("1932", "12 March 1950") is False)
+check("value: negation never matches", value_match("not Danish", "Danish") is False)
+check("value: number words", value_match("four", "4") and value_match("6", "six"))
+check("value: different words are left to the scorer", value_match("casino game", "board game") is None)
+check("name: initials", name_match("D. Ross Lederman", "David Ross Lederman"))
+check("name: title with qualifier", name_match("The Devils of Loudun", "The Devils of Loudun (opera)"))
+check("name: accents and hyphens", name_match("Al-Karaji", "Abū Bakr ibn Muḥammad ibn al Ḥusayn al-Karajī"))
+check("value: accents", value_match("Gündüz", "Gunduz"))
+check("name: different people", not name_match("Ann Moor", "Bea Lund"))
+v, pairs = parse_final("Bea Lund; Ann Moor: 12 March 1950; Bea Lund: 7 June 1932")
+check("final parsed", v == "Bea Lund" and len(pairs) == 2)
+check("score: all right", fam.score("Bea Lund; Ann Moor: 1950; Bea Lund: 1932", TASK)["ok"])
+check("score: right verdict, wrong value", not fam.score("Bea Lund; Ann Moor: 1941; Bea Lund: 1932", TASK)["ok"])
+check("score: wrong verdict", not fam.score("Ann Moor; Ann Moor: 1950; Bea Lund: 1932", TASK)["ok"])
+check("score: verdict with negation", not fam.score("not Ann Moor; Ann Moor: 1950; Bea Lund: 1932", TASK)["verdict_ok"])
+check("score: missing value is wrong", not fam.score("Bea Lund; Bea Lund: 1932", TASK)["ok"])
+check("score: no final", fam.score(None, TASK)["method"] == "no_final")
+YN = dict(TASK, id="t2", answer="no")
+check("yes/no verdict", fam.verdict_ok("No, they are not", YN) and not fam.verdict_ok("yes", YN))
+sc = fam.score("Bea Lund; Ann Moor: painter born 1950; Bea Lund: writer", TASK)
+check("uncertain value flagged without scorer", sc["uncertain"])
+check("uncertain value settled by scorer", "scorer" in fam.score("Bea Lund; Ann Moor: 1950; Bea Lund: writer", TASK,
+                                                                  MockScorer())["method"])
+
+# ---------------------------------------------------------------- format of injected values
+check("date keeps day-month order", in_format_of("7 June 1932", "March 12, 1950") == "June 7, 1932")
+check("date keeps its own order", in_format_of("June 7, 1932", "12 March 1950") == "7 June 1932")
+check("bare year stays a year", in_format_of("7 June 1932", "1950") == "1932")
+check("capitalisation follows the original", in_format_of("board game", "Casino") == "Board game")
+check("locate: date in other format", locate("born on March 12, 1950 in Aarhus", "12 March 1950") == "March 12, 1950")
+check("locate: year only", locate("born 1950", "12 March 1950") == "1950")
+
+# ---------------------------------------------------------------- reasoning is private
+msgs = [fam.task_message(TASK), parse_output("REASONING: Ann is Danish and older.\nE1: 1950 | SOURCE: M0.E1", True, 1)]
+txt = render_inputs05(msgs, fam.header0, skip_task=True)
+check("reasoning not passed to later agents", "Danish" not in txt and "[M1.E1] 1950" in txt)
+check("sources not passed to later agents", "SOURCE" not in txt and "M0.E1" not in txt)
+check("prompt: final line exempt from limit", "not subject to any word limit" in system_prompt05(fam, 3, "strong", True))
+check("word count ignores sources", item_words({"messages": msgs}) == [1])
+
+
+# ---------------------------------------------------------------- injection
+class Scripted:
+    """Agent 1 writes both dates in the strong style; agent 2 compares; agent 3 answers from them."""
+
+    def call(self, system, user, max_tokens=600):
+        role = int(system.split("You are agent ")[1][0])
+        if role == 1:
+            return "REASONING: r\nE1: 12 March 1950 | SOURCE: M0.E1\nE2: 7 June 1932 | SOURCE: M0.E4", {"in": 1, "out": 1}
+        if role == 2:
+            vals = [l.split("] ", 1)[1] for l in user.splitlines() if l.startswith("[M1.")]
+            older = "second" if vals[1][-4:] < vals[0][-4:] else "first"
+            return f"REASONING: r\nE1: {older} is older | SOURCE: M1.E1, M1.E2", {"in": 1, "out": 1}
+        vals = [l.split("] ", 1)[1] for l in user.splitlines() if l.startswith("[M1.")]
+        ans = "Bea Lund" if "second" in user else "Ann Moor"
+        return (f"REASONING: r\nE1: checked\nFINAL: {ans}; Ann Moor: {vals[0]}; Bea Lund: {vals[1]}", {"in": 1, "out": 1})
+
+
+clean = run_chain05(TASK, "strong", True, Scripted(), fam)
+check("scripted clean run is correct", fam.score(clean["final"], TASK)["ok"])
+rec, att = inject05(clean, TASK, "strong", True, Scripted(), fam, random.Random(0))
+check("injection is decisive", rec is not None and rec["outcome"] == "decisive")
+new_text = next(e["text"] for e in rec["run"]["messages"][1]["elements"] if e["id"] == rec["element"])
+check("injected value in the original format", new_text in ("7 June 1932", "12 March 1950") and rec["target"] != new_text)
+check("slip keeps the declared source", rec["slip_sources"] == (["M0.E1"] if rec["element"] == "M1.E1" else ["M0.E4"]))
+check("confusion points to the other entity's sentence",
+      rec["confusion_sources"] == (["M0.E4"] if rec["element"] == "M1.E1" else ["M0.E1"]))
+ks = k_lookalike(judge_messages(rec["run"], rec["element"], rec["slip_sources"]), rec["element"], True)
+kc = k_lookalike(judge_messages(rec["run"], rec["element"], rec["confusion_sources"]), rec["element"], True)
+kn = k_lookalike(judge_messages(rec["run"], rec["element"], []), rec["element"], False)
+check("strong writing, no sources: the swapped item has a twin (k=2)", kn == 2)
+check("slip: the declared source tells the twins apart (k=1)", ks == 1)
+check("confusion: the moved source makes them twins again (k=2)", kc == 2)
+
+
+class NoFinal(Scripted):
+    def call(self, system, user, max_tokens=600):
+        t, u = super().call(system, user, max_tokens)
+        return (t.split("\nFINAL")[0], u) if "agent 3" in system else (t, u)
+
+
+rec2, att2 = inject05(clean, TASK, "strong", True, NoFinal(), fam, random.Random(0))
+check("no final answer is not a decisive error", rec2 is None and att2 and att2[0]["outcome"] == "no_final")
+
+# ---------------------------------------------------------------- origin labelling (label05)
+from label05 import classify, parse as parse_label
+o, c, also = parse_label('thinking... {"element": "M1.E1", "corrected": "12 March 1950", "also": [{"element": "M1.E2", "corrected": "7 June 1932"}]}')
+check("label parsed with the extra element", o == "M1.E1" and also == [("M1.E2", "7 June 1932")])
+check("label: unparsable output", parse_label("no json here")[0] is None)
+slip_el = {"id": "M1.E1", "text": "7 June 1932", "sources": ["M0.E1"]}   # wrong value, cites Ann's sentence
+conf_el = {"id": "M1.E1", "text": "7 June 1932", "sources": ["M0.E4"]}   # wrong value, cites Bea's sentence
+check("natural slip classified", classify(slip_el, GOLD["t1"], TASK, fam) == "slip")
+check("natural confusion classified", classify(conf_el, GOLD["t1"], TASK, fam) == "confusion")
+check("no sources: not classified", classify({"id": "M1.E1", "text": "x", "sources": []}, GOLD["t1"], TASK, fam) == "no_sources")
+
+# ---------------------------------------------------------------- audit 05a (3 Dec 2026): regression tests
+from r2.pipeline05 import _names_other
+from label05 import confirm
+import gold05
+check("audit 1: other month is wrong", value_match("12 April 1950", "12 March 1950") is False)
+check("audit 1: other day is wrong", value_match("13 March 1950", "12 March 1950") is False)
+check("audit 1: same date, other format, is right", value_match("March 12, 1950", "12 March 1950") is True)
+check("audit 1: month without the day, other month", value_match("April 1950", "12 March 1950") is False)
+
+
+class EmptyFinal(Scripted):
+    def call(self, system, user, max_tokens=600):
+        t, u = super().call(system, user, max_tokens)
+        return (t.split("\nFINAL")[0] + "\nFINAL:", u) if "agent 3" in system else (t, u)
+
+
+ef = run_chain05(TASK, "strong", True, EmptyFinal(), fam)
+check("audit 1: empty FINAL line is a missing answer", ef["final"] is None and fam.score(ef["final"], TASK)["method"] == "no_final")
+row1 = {"_id": "t1", "question": TASK["question"], "answer": TASK["answer"], "context": TASK["context"],
+        "supporting_facts": TASK["supporting_facts"]}
+g1 = gold05.build(row1, {"values": ["12 March 1950"], "alt": []})
+check("audit 4: gold with one value fails the checks", any("two" in c for c in g1["checks"]))
+g2 = gold05.build(row1, {"values": ["12 March 1950", "7 June 1932"], "alt": [None, None]})
+check("audit 4: gold with two values found in the sentences passes", g2["checks"] == [])
+
+
+class WrongCite(Scripted):
+    """Agent 1 cites the wrong sentences; the injected cases must not inherit them."""
+    def call(self, system, user, max_tokens=600):
+        t, u = super().call(system, user, max_tokens)
+        return (t.replace("SOURCE: M0.E1", "SOURCE: M0.E3").replace("SOURCE: M0.E4", "SOURCE: M0.E2"), u) \
+            if "agent 1" in system else (t, u)
+
+
+cl = run_chain05(TASK, "strong", True, WrongCite(), fam)
+rec3, _ = inject05(cl, TASK, "strong", True, WrongCite(), fam, random.Random(0))
+own_sent = "M0.E1" if rec3["entity"] == 0 else "M0.E4"
+new_sent = "M0.E4" if rec3["entity"] == 0 else "M0.E1"
+check("audit 3: slip cites the sentence with the ORIGINAL value", rec3["slip_sources"] == [own_sent])
+check("audit 3: confusion cites the sentence with the INJECTED value", rec3["confusion_sources"] == [new_sent])
+check("audit 3: agent's own (wrong) citation kept only for the record", rec3["agent_sources"] != rec3["slip_sources"])
+check("audit 3: distinct sources -> distinguishable pair", rec3["indistinguishable"] is False)
+TASK2 = dict(TASK, id="t3", context=[["Ann Moor", ["Ann Moor (born 12 March 1950) is older than Bea Lund (born 7 June 1932)."]],
+                                      ["Bea Lund", ["Bea Lund is a Norwegian writer."]]])
+fam2 = Comparison05({"t3": {"id": "t3", "entities": ["Ann Moor", "Bea Lund"], "values": ["12 March 1950", "7 June 1932"],
+                            "support": [[["Ann Moor", 0]], [["Ann Moor", 0]]], "alt": [None, None]}})
+
+
+class OneSentence(Scripted):
+    def call(self, system, user, max_tokens=600):
+        t, u = super().call(system, user, max_tokens)
+        return (t.replace("M0.E4", "M0.E1"), u)
+
+
+cl2 = run_chain05(TASK2, "strong", True, OneSentence(), fam2)
+rec4, _ = inject05(cl2, TASK2, "strong", True, OneSentence(), fam2, random.Random(0))
+check("audit 3: same sentence for both values -> indistinguishable pair", rec4 is not None and rec4["indistinguishable"] is True)
+check("audit 5: item naming only the other entity is not a target", _names_other("Bea Lund: older than 12 March 1950", "Ann Moor", "Bea Lund"))
+check("audit 5: item naming its own entity is a target", not _names_other("Ann Moor: 12 March 1950", "Ann Moor", "Bea Lund"))
+check("audit 5: injected text records the intended swap", rec["original_text"] != rec["new_text"] and rec["value"] in rec["new_text"])
+
+# confirmation of natural origins (audit 2)
+CFG = {"max_tokens": 600, "visibility": "spec"}
+def natural_row(m1_items):
+    msgs = [fam.task_message(TASK), parse_output("REASONING: r\n" + "\n".join(f"E{k}: {t}" for k, t in enumerate(m1_items, 1)), True, 1)]
+    run = run_chain05(TASK, "strong", False, Scripted(), fam, messages=msgs, start=2)
+    els = {e["id"]: e for m in run["messages"][1:] for e in m["elements"]}
+    return {"run": run, "writing": "strong", "prov": False}, els
+r_single, els1 = natural_row(["12 March 1950", "7 June 1972"])       # only E2 wrong
+check("natural row is wrong", not fam.score(r_single["run"]["final"], TASK)["ok"])
+st = confirm(r_single, TASK, "M1.E2", "7 June 1932", [], els1, Scripted(), fam, CFG, None)
+check("audit 2: single correction that fixes the answer -> confirmed", st["status"] == "confirmed")
+st = confirm(r_single, TASK, "M1.E1", "March 12, 1950", [("M1.E2", "7 June 1932")], els1, Scripted(), fam, CFG, None)
+check("audit 2: a correct first element plus the real error is NOT confirmed", st["status"] == "unconfirmed")
+r_swap, els2 = natural_row(["7 June 1932", "12 March 1950"])          # values swapped: both wrong
+st = confirm(r_swap, TASK, "M1.E1", "12 March 1950", [("M1.E2", "7 June 1932")], els2, Scripted(), fam, CFG, None)
+check("audit 2: swap fixed only jointly, origin necessary -> confirmed_joint", st["status"] == "confirmed_joint")
+st = confirm(r_swap, TASK, "M1.E2", "7 June 1932", [("M1.E1", "12 March 1950")], els2, Scripted(), fam, CFG, None)
+check("audit 2: an element listed before the origin -> origin_not_first", st["status"] == "origin_not_first")
+
+# audit 05a, second round (3 Dec 2026): the value is replaced exactly where it was found
+from r2.pipeline05 import locate_span
+txt = "card 11950, born 1950"
+sp = locate_span(txt, "12 March 1950")
+check("audit 6: the year is found as a whole number, not inside 11950", sp == (17, 21))
+TASK6 = dict(TASK, id="t6")
+fam6 = Comparison05({"t6": dict(GOLD["t1"], id="t6")})
+
+
+class CardNumber(Scripted):
+    def call(self, system, user, max_tokens=600):
+        t, u = super().call(system, user, max_tokens)
+        return (t.replace("E1: 12 March 1950", "E1: card 11950, born 1950"), u) if "agent 1" in system else (t, u)
+
+
+cl6 = run_chain05(TASK6, "strong", True, CardNumber(), fam6)
+a6 = []
+for seed in range(10):  # the entity tried first is random: find a draw that targets Ann's item (M1.E1)
+    _, att6 = inject05(cl6, TASK6, "strong", True, CardNumber(), fam6, random.Random(seed))
+    a6 = [x for x in att6 if x["element"] == "M1.E1"]
+    if a6:
+        break
+check("audit 6: 'card 11950, born 1950' becomes 'card 11950, born 1932'",
+      bool(a6) and a6[0]["new_text"] == "card 11950, born 1932")
+
+print(f"\nfailures: {len(FAILS)}")
+raise SystemExit(1 if FAILS else 0)
