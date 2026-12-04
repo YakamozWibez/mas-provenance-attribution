@@ -76,6 +76,59 @@ def cases(rows, labels):
     return out
 
 
+_AGW = {"one": 1, "two": 2, "three": 3, "1": 1, "2": 2, "3": 3}
+
+
+def explicit_agent(raw):
+    """The agent the judge NAMED, separately from the element (audit 05b round 2): the "agent" field of the
+    JSON answer (1-3, or a word: "two" is not accepted as a number), else 'Agent N' in the text.
+    Returns an int, None (not named) or "invalid" (named but not 1, 2 or 3)."""
+    import json as _j
+    import re as _re
+    for m in reversed(list(_re.finditer(r"\{[^{}]*\}", raw or ""))):
+        try:
+            d = _j.loads(m.group(0))
+        except Exception:
+            continue
+        if "agent" in d:
+            x = d["agent"]
+            if isinstance(x, bool):
+                return "invalid"
+            if isinstance(x, int):
+                return x if x in (1, 2, 3) else "invalid"
+            if isinstance(x, str) and x.strip() in ("1", "2", "3"):
+                return int(x.strip())
+            return "invalid"
+        break  # JSON without an agent field: look for 'Agent N' in the rest of the text (audit round 3)
+    m = _re.search(r"\bagent\s*([0-9]+)\b", raw or "", flags=_re.I)
+    if m:
+        return int(m.group(1)) if m.group(1) in ("1", "2", "3") else "invalid"
+    return None
+
+
+def readable(raw, el, messages):
+    """Readable = an existing element of the shown trace, and no contradiction with the agent named."""
+    ag = explicit_agent(raw)
+    if ag == "invalid":
+        return False
+    return usable_location(ag, el, messages)
+
+
+def usable_location(ag, el, messages):
+    """Audit 05b: an answer counts as readable only if it names an element that EXISTS in the trace shown to the
+    judge (an agent item, M1-M3, not the documents M0 and not private reasoning) and, when an agent number is
+    given, the element belongs to that agent. {"agent": 2} alone, or M9.E999, is not readable."""
+    import re
+    el = (el or "").strip()
+    m = re.fullmatch(r"M([1-3])\.(E\d+|F)", el)
+    if not m:
+        return False
+    shown = {e["id"] for msg in messages[1:] for e in msg["elements"] if not e["id"].endswith(".R")}
+    if el not in shown:
+        return False
+    return ag is None or ag == int(m.group(1))
+
+
 class MockJudge:
     """Code check only: right with probability 0.9 if the culprit has no look-alike, else 1/k."""
 
@@ -132,14 +185,18 @@ def main():
     with open(a.out, "w", encoding="utf8") as f:
         for c, (text, u) in zip(C, res):
             ag, el = parse_judge(text)
-            n_parsed += el is not None
+            usable = readable(text, el, c["messages"])
+            n_parsed += usable
             rec = {k: c.get(k) for k in ("task", "cond", "track", "kind", "k", "indistinguishable", "confirmation")}
-            rec.update({"j_agent": ag, "j_element_id": el, "raw": text, "usage": u})
+            rec.update({"j_agent": ag, "j_element_id": el, "readable": usable, "raw": text, "usage": u})
             if not a.pilot:
                 rec.update({"truth": c["truth"], "hit": el == c["truth"],
                             "hit_same_mistake": el == c["truth"] or el in c["also"]})
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-    print(f"{len(C)} cases, answers readable {n_parsed}/{len(C)}"
+    if a.pilot and a.limit and len(C) < a.limit:
+        print(f"NOT EVALUABLE: {len(C)} cases, {a.limit} pre-registered")
+    print(f"{len(C)} cases, answers readable (an existing element of the shown trace, agent not contradicted) "
+          f"{n_parsed}/{len(C)}"
           + (" (pilot: no accuracy computed)" if a.pilot else ""), file=sys.stderr)
 
 

@@ -1,0 +1,32 @@
+PER CONDITION (natural runs)
+cond              n  correct   wrong  nofinal incompl  uncert words/it   <=8w  samek m1empty
+normal           16    0.938   0.000    0.000   0.062   0.000      8.0  0.742  0.000   0.000
+normal+prov      16    0.812   0.125    0.000   0.062   0.000      9.3  0.603  0.000   0.000
+light            16    0.938   0.000    0.000   0.062   0.000      4.7  1.000  0.000   0.000
+light+prov       16    0.875   0.062    0.000   0.062   0.000      5.2  0.993  0.000   0.000
+strong           16    0.875   0.062    0.000   0.062   0.000      1.5  1.000  0.000   0.000
+strong+prov      16    0.875   0.062    0.000   0.062   0.000      4.1  1.000  0.000   0.000
+
+INJECTED TRACK (on correct natural runs)
+cond            base  decisive  no_final  incompl  not_dec  no_target  mean k  k slip  k conf  indist  srcbad
+normal            15     0.933     0.000    0.000    0.067      0.000    1.71     nan     nan       0       0
+normal+prov       13     1.000     0.000    0.000    0.000      0.000     nan    1.00    1.00       0       0
+light             15     1.000     0.000    0.000    0.000      0.000    1.47     nan     nan       0       0
+light+prov        14     1.000     0.000    0.000    0.000      0.000     nan    1.00    1.14       0       0
+strong            14     1.000     0.000    0.000    0.067      0.000    3.21     nan     nan       0       0
+strong+prov       14     1.000     0.000    0.000    0.067      0.000     nan    1.00    1.71       0       0
+
+INCOMPLETE FINAL LINES, with vs without sources (criterion 9 and commitment 1)
+  normal  without sources: natural 0.062, injected reruns 0.000 | with sources: natural 0.062, injected reruns 0.000
+  light   without sources: natural 0.062, injected reruns 0.000 | with sources: natural 0.062, injected reruns 0.000
+  strong  without sources: natural 0.062, injected reruns 0.000 | with sources: natural 0.062, injected reruns 0.000
+
+FORMAT-ONLY RETRY of the last lines (natural runs): used / still incomplete after it
+  normal         0.000 / 0.062
+  normal+prov    0.000 / 0.062
+  light          0.000 / 0.062
+  light+prov     0.000 / 0.062
+  strong         0.062 / 0.062
+  strong+prov    0.000 / 0.062
+
+CALLS 464 | TOKENS IN 312807 | TOKENS OUT 55662

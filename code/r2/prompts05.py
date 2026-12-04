@@ -27,7 +27,13 @@ def system_prompt05(fam, role, writing, provenance):
     parts = [f"ROLE: {name}. You are agent {role} of 3 in a chain. {task}", FORMAT, WRITING[writing]]
     if provenance:
         parts.append(PROV)
-    if role == 3:
+    if role == 3 and getattr(fam, "FINAL_BLOCK", None):  # 05b: two labelled lines
+        fin = fam.FINAL_BLOCK
+        if provenance:
+            fin += "\nAppend to the ANSWER line: | SOURCE: <ids>."
+        parts.append(fin + f"\nExample of the form (not of the content):\n{fam.FINAL_EXAMPLE}"
+                     "\nThese two lines are not subject to any word limit.")
+    elif role == 3:
         fin = f"End with a last line: FINAL: {fam.FINAL_HINT}"
         if provenance:
             fin += " | SOURCE: <ids>"

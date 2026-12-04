@@ -20,7 +20,8 @@ import re
 import sys
 
 from r2.families import _norm
-from r2.fam05 import nums
+from r2.fam05 import (comparison_direction, name_match, nums, nums_strict, single_quantity, value_in_sentence,
+                      winner_status)
 
 SYSTEM = (
     "You extract facts from documents. A question compares two things. For each of the two you get "
@@ -38,6 +39,14 @@ SYSTEM = (
     '"alt": [{"value": "...", "title": "...", "sentence": <n>} or null, {...} or null], "answer_follows": true or false, '
     '"answer_type": "yes_no" | "thing_1" | "thing_2" | "other", "property_precise": true or false}'
 )
+
+
+SYSTEM_05B = SYSTEM.replace(
+    '"property_precise": true or false}',
+    '"property_precise": true or false, "value_kind": "date" | "number" | "other"}') + (
+    "\nFor value_kind: \"date\" if each value is a single date or year written in the sentences; \"number\" "
+    "if each value is a single count or measure written in the sentences; \"other\" for anything else, "
+    "including durations, ages or differences that must be computed.")
 
 
 def entities_and_support(task_row):
@@ -82,7 +91,7 @@ def in_text(value, text):
     return bool(n) and set(n) <= set(nums(text))
 
 
-def build(task_row, out_json):
+def build(task_row, out_json, version="05a"):
     titles, support, ctx = entities_and_support(task_row)
     rec = {"id": task_row["_id"], "question": task_row["question"], "answer": task_row["answer"],
            "entities": titles[:2], "support": [support[t] for t in titles[:2]], "checks": []}
@@ -104,6 +113,39 @@ def build(task_row, out_json):
         rec["checks"].append("the answer is neither yes/no nor one of the two things (amendment 1)")
     if at == "yes_no" and _norm(task_row["answer"]) not in ("yes", "no"):
         rec["checks"].append("answer type yes_no but the answer is not yes or no")
+    if version == "05b":
+        vk = out_json.get("value_kind")
+        rec["value_kind"] = vk
+        if vk not in ("date", "number"):
+            rec["checks"].append("the compared values are not single dates or numbers (05b)")
+        elif not all(nums_strict(str(v)) for v in rec["values"]):
+            # nums_strict: a number glued to letters (Model X100) is not a number; ordinals in words
+            # (eighth studio album) are not numbers either: such questions are skipped (a declared limit)
+            rec["checks"].append("a value has no number (05b)")
+        elif not all(single_quantity(str(v)) for v in rec["values"]):
+            rec["checks"].append("a value is not a single date or number (a range, a list, a malformed number) (05b)")
+        # audit 05b: the reference WINNER is checked, not only the two values. answer_type (from the model)
+        # must agree with the dataset answer's name and with the direction of the comparison applied to the two
+        # values (units converted). A contradiction skips the question; so does a tie or values that cannot be
+        # compared (different dimensions), and a winner that neither check confirms. Each case is recorded.
+        ae = rec.get("answer_entity")
+        if ae in (0, 1) and len(titles) >= 2:
+            by_name = [i for i, e in enumerate(titles[:2]) if name_match(e, task_row["answer"])]
+            by_name = by_name[0] if len(by_name) == 1 else None
+            by_vals, status = (winner_status(task_row["question"], rec["values"], titles[:2])
+                               if len(rec["values"]) == 2 else (None, "no_values"))
+            rec["winner_check"] = {"by_name": by_name, "by_values": by_vals, "values_status": status,
+                                   "direction": comparison_direction(task_row["question"], titles[:2])}
+            if by_name is not None and by_name != ae:
+                rec["checks"].append("winner: contradicts the dataset answer's name (05b)")
+            if by_vals is not None and by_vals != ae:
+                rec["checks"].append("winner: contradicts the direction of the comparison (05b)")
+            if status == "tie":
+                rec["checks"].append("winner: the two values are equal at the detail given (undecidable) (05b)")
+            if status == "incomparable":
+                rec["checks"].append("winner: the two values cannot be compared (units or form) (05b)")
+            if by_name is None and by_vals is None and status not in ("tie", "incomparable"):
+                rec["checks"].append("winner: confirmed neither by name nor by direction (undecidable) (05b)")
     if out_json.get("property_precise") is not True:
         rec["checks"].append("the compared property is not precise (amendment 1)")
     if out_json.get("answer_follows") is not True:
@@ -112,7 +154,8 @@ def build(task_row, out_json):
         rec["checks"].append("the two entities are not distinct")
     for k, (t, v) in enumerate(zip(titles[:2], vals)):
         sent = " ".join(ctx[t][i] for _, i in support[t])
-        if not v or not in_text(str(v), sent):
+        found = value_in_sentence(str(v), sent) if version == "05b" else in_text(str(v), sent)
+        if not v or not found:  # 05b: sign, scale, month and unit must be those of the sentence (audit round 2)
             rec["checks"].append(f"value {k + 1} not found in its supporting sentences")
     alts = []
     for a in list(out_json.get("alt") or [None, None])[:2]:
@@ -120,7 +163,7 @@ def build(task_row, out_json):
             alts.append(None); continue
         t, i, v = a.get("title"), a.get("sentence"), a.get("value")
         ok = (t in ctx and t not in titles[:2] and isinstance(i, int) and i < len(ctx[t])
-              and v and in_text(str(v), ctx[t][i]))
+              and v and (value_in_sentence(str(v), ctx[t][i]) if version == "05b" else in_text(str(v), ctx[t][i])))
         alts.append({"value": v, "sentence": [t, i]} if ok else None)
     rec["alt"] = alts
     return rec
@@ -137,7 +180,8 @@ class MockGold:
             w = re.findall(r"\b(?:[A-Z][a-z]+an|[A-Z][a-z]+ish|[A-Z][a-z]+ese)\b", block)
             vals.append(y[0] if y else None)  # no year: the check fails, the question is skipped
         return json.dumps({"property": "mock", "values": vals, "alt": [None, None], "answer_follows": True,
-                           "answer_type": "thing_1", "property_precise": True}), {"in": 0, "out": 0}
+                           "answer_type": "thing_1", "property_precise": True,
+                           "value_kind": "date"}), {"in": 0, "out": 0}
 
 
 def main():
@@ -148,6 +192,7 @@ def main():
     ap.add_argument("--llm", default="mock")
     ap.add_argument("--model", default="openai/gpt-oss-120b")
     ap.add_argument("--max-tokens", type=int, default=3000)
+    ap.add_argument("--version", choices=["05a", "05b"], default="05a")
     a = ap.parse_args()
     rows = {r["_id"]: r for r in json.load(open(a.data, encoding="utf8"))}
     ids = [l.strip() for l in open(a.ids) if l.strip()]
@@ -161,8 +206,11 @@ def main():
         for k, i in enumerate(ids, 1):
             r = rows[i]
             titles, support, ctx = entities_and_support(r)
-            text, _ = llm.call(SYSTEM, user_prompt(r, titles, support, ctx), max_tokens=a.max_tokens)
-            rec = build(r, parse(text))
+            text_u = llm.call(SYSTEM_05B if a.version == "05b" else SYSTEM, user_prompt(r, titles, support, ctx),
+                              max_tokens=a.max_tokens)
+            text, u = text_u
+            rec = build(r, parse(text), a.version)
+            rec["usage"] = u  # tokens of the gold call (criterion 9)
             n_bad += bool(rec["checks"])
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             if k % 25 == 0:

@@ -21,7 +21,7 @@ import json
 import re
 import sys
 
-from r2.fam05 import Comparison05, MockScorer, Scorer
+from r2.fam05 import Comparison05, MockScorer, Scorer, make_family
 from r2.families import _norm
 from r2.fmt import msg_index
 from r2.pipeline05 import locate, run_chain05
@@ -102,7 +102,8 @@ def replay(row, task, fixes, llm, fam, cfg, scorer):
         if e["id"] in new:
             e["text"] = new[e["id"]]
     run = run_chain05(task, row["writing"], row["prov"], llm, fam, messages=msgs, start=m + 1,
-                      max_tokens=cfg["max_tokens"], visibility=cfg.get("visibility", "spec"))
+                      max_tokens=cfg["max_tokens"], visibility=cfg.get("visibility", "spec"),
+                      format_retry=bool(cfg.get("format_retry")))
     return run, fam.score(run["final"], task, scorer)
 
 
@@ -123,13 +124,17 @@ def confirm(r, task, el_id, corrected, also, els, agents, fam, cfg, scorer, mock
     alone = replay(r, task, [(el_id, corrected)], agents, fam, cfg, scorer)
     if alone is None:
         return {"status": "agent3_origin"}
-    out = {"replay_alone_final": alone[0]["final"], "replay_alone_ok": alone[1]["ok"]}
+    out = {"replay_alone_final": alone[0]["final"], "replay_alone_ok": alone[1]["ok"],
+           "replay_usage": dict(alone[0]["usage"])}  # tokens of the agent replays (criterion 9)
     if alone[1]["ok"]:
         return dict(out, status="confirmed")
     if not also:
         return dict(out, status="unconfirmed")
     joint = replay(r, task, [(el_id, corrected)] + also, agents, fam, cfg, scorer)
     without = replay(r, task, also, agents, fam, cfg, scorer)
+    for x in (joint, without):
+        for k in ("in", "out", "calls"):
+            out["replay_usage"][k] += x[0]["usage"][k]
     out.update({"replay_joint_final": joint[0]["final"], "replay_joint_ok": joint[1]["ok"],
                 "replay_without_origin_final": without[0]["final"], "replay_without_origin_ok": without[1]["ok"]})
     return dict(out, status="confirmed_joint" if joint[1]["ok"] and not without[1]["ok"] else "unconfirmed")
@@ -170,10 +175,11 @@ def main():
     ap.add_argument("--labeller", default="openai/gpt-oss-120b")
     ap.add_argument("--agents", default="Qwen/Qwen3.5-9B")
     ap.add_argument("--config", default="config_05a.json")
+    ap.add_argument("--family", choices=["05a", "05b"], default="05a")
     a = ap.parse_args()
     cfg = json.load(open(a.config))
     gold = Comparison05.load_gold(a.gold)
-    fam = Comparison05(gold)
+    fam = make_family(a.family, gold)
     rows = [json.loads(l) for l in open(a.results, encoding="utf8")]
     rows = [r for r in rows if r["outcome"] == "wrong"]
     tasks = {t["id"]: t for t in load_tasks(a.data, sorted({r["task"] for r in rows}))}
@@ -184,18 +190,18 @@ def main():
         from r2.llm import RealLLM
         labeller = RealLLM(a.llm, a.labeller, temperature=0.0)
         agents = RealLLM(a.llm, a.agents, temperature=cfg["temperature"], extra_body=cfg.get("extra_body"))
-        scorer = Scorer(RealLLM(a.llm, cfg["scorer_model"], temperature=0.0))
+        scorer = Scorer(RealLLM(a.llm, cfg["scorer_model"], temperature=0.0)) if cfg.get("scorer_model") else None
     counts = {}
     with open(a.out, "w", encoding="utf8") as f:
         for r in rows:
             task, G = tasks[r["task"]], gold[r["task"]]
-            text, _ = labeller.call(SYSTEM, render(task, G, r["run"]["messages"], fam.header0), max_tokens=4000)
+            text, lab_usage = labeller.call(SYSTEM, render(task, G, r["run"]["messages"], fam.header0), max_tokens=4000)
             el_id, corrected, also = parse(text)
             els = {e["id"]: e for m in r["run"]["messages"][1:] for e in m["elements"]}
             also = [(i, c) for i, c in also if i in els and i != el_id and c
                     and el_id and msg_index(i) == msg_index(el_id)]
             rec = {"task": r["task"], "cond": r["cond"], "element": el_id, "corrected": corrected,
-                   "also": also, "labeller_raw": text}
+                   "also": also, "labeller_raw": text, "labeller_usage": lab_usage}
             rec.update(confirm(r, task, el_id, corrected, also, els, agents, fam, cfg, scorer,
                                mock_task=task if a.llm == "mock" else None))
             if rec["status"] not in ("invalid_label", "origin_not_first"):

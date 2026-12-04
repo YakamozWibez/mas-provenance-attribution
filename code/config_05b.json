@@ -1,0 +1,22 @@
+{
+  "_note": "Pilot 05b (feasibility only). HotpotQA dev distractor, comparison questions whose compared values are single dates or numbers. Two labelled final lines (ANSWER, VALUES); one format-only retry; values scored by rule (no scorer model).",
+  "seed": 20261206,
+  "n_questions": 60,
+  "max_tokens": 1500,
+  "temperature": 0.0,
+  "visibility": "spec",
+  "workers": 8,
+  "scorer_model": null,
+  "extra_body": {
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "budget": {
+    "max_calls": 4000,
+    "max_cost_usd": 2.0,
+    "price_in_per_mtok": 0.17,
+    "price_out_per_mtok": 0.25
+  },
+  "format_retry": true
+}

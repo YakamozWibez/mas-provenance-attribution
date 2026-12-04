@@ -1,7 +1,8 @@
 """Pre-registration 05: sheets for Emme's manual checks in the pilot (random samples, fixed seed).
 
-  gold    30 gold values: are the extracted values right?               (criterion >= 28/30)
-  score   30 scored final answers, 15 marked right and 15 marked wrong:
+  gold    30 references among the questions USED: are the values AND the winner right? (criterion >= 28/30)
+          plus 10 skipped questions with the reasons (reported, not gated)
+  score   30 scored final lines (natural runs and injected reruns): 12 right, 12 wrong, 6 incomplete:
           do you agree with the scoring?                                (criterion >= 28/30)
   origin  20 natural errors, BLIND: write where the error first appears;
           the labeller's answer is in a separate key file, to open only
@@ -23,12 +24,23 @@ def ctx_of(row):
 
 
 def gold_sheet(a, data):
-    G = [json.loads(l) for l in open(a.gold, encoding="utf8")]
-    G = [g for g in G if not g.get("checks")]
-    S = random.Random(SEED).sample(G, min(30, len(G)))
-    L = ["# Controllo dei valori giusti (30 casi)", "",
-         "Per ogni caso leggi le frasi di supporto e controlla che i due VALORI estratti siano giusti e completi.",
-         "Scrivi SI o NO. Soglia: almeno 28 SI su 30.", ""]
+    """Audit 05b: the sample is drawn from the questions the pilot USES (the first n eligible, in file order),
+    and the author checks the two values AND the winner. Up to 10 skipped questions are shown at the end
+    (reported, not gated) to check the reasons for skipping."""
+    allg = [json.loads(l) for l in open(a.gold, encoding="utf8")]
+    used = [g for g in allg if not g.get("checks")][:a.n_questions]
+    skipped = [g for g in allg if g.get("checks")]
+    rng = random.Random(SEED)
+    S = rng.sample(used, min(30, len(used)))
+    L = [f"# Controllo dei riferimenti ({len(S)} casi tra le {len(used)} domande usate)", "",
+         *([f"**NON VALUTABILE: " + "; ".join(x for x in [
+             f"{len(S)} casi invece di 30" if len(S) < 30 else "",
+             f"{len(used)} domande usate invece di {a.n_questions}" if len(used) < a.n_questions else ""] if x) + ".**", ""]
+           if len(S) < 30 or len(used) < a.n_questions else []),
+         "Per ogni caso leggi le frasi di supporto e controlla tre cose: (1) i due VALORI estratti sono giusti;",
+         "(2) il VINCITORE di riferimento e' quello che la domanda chiede, dati i due valori (direzione del confronto);",
+         "(3) il vincitore e' la risposta del dataset. Scrivi SI solo se tutte e tre sono giuste.",
+         "Soglia: almeno 28 SI su 30.", ""]
     for n, g in enumerate(S, 1):
         c = ctx_of(data[g["id"]])
         L += [f"## {n}. {g['question']}", f"Risposta del dataset: {g['answer']}", ""]
@@ -36,31 +48,74 @@ def gold_sheet(a, data):
             L.append(f"- **{e}** -> valore estratto: `{v}`")
             for t, i in sup:
                 L.append(f"    - frase: {c[t][i].strip()}")
-        L += ["", "Valori giusti? ___", ""]
+        ae = g.get("answer_entity")
+        L += ["", f"Vincitore di riferimento: **{g['entities'][ae] if ae in (0, 1) else g.get('answer_type')}**",
+              "", "Valori, vincitore e risposta giusti? ___", ""]
+    T = rng.sample(skipped, min(10, len(skipped)))
+    if T:
+        L += ["---", "", f"# Domande scartate ({len(T)} a caso su {len(skipped)}; solo descrittivo, nessuna soglia)", "",
+              "Il motivo dello scarto ti sembra giusto? SI/NO", ""]
+        for n, g in enumerate(T, 1):
+            c = ctx_of(data[g["id"]])
+            L += [f"## S{n}. {g['question']}", f"Risposta del dataset: {g['answer']}"]
+            for e, v, sup in zip(g["entities"], g.get("values") or ["", ""], g["support"]):
+                L.append(f"- **{e}** -> valore estratto: `{v}`  (frase: {' '.join(c[t][i].strip() for t, i in sup)})")
+            L += [f"Motivi: {'; '.join(g['checks'])}", "", "Motivo giusto? ___", ""]
     open(a.out, "w", encoding="utf8").write("\n".join(L))
 
 
+def score_pool(raw_rows):
+    """Every scored final line: natural runs and ALL injected reruns (decisive or not, audit 05b)."""
+    pool = []
+    for r in raw_rows:
+        if r["outcome"] in ("correct", "wrong", "incomplete"):
+            pool.append({"task": r["task"], "decision": r["outcome"], "score": r["score"], "cond": r["cond"],
+                         "final": r["run"]["final"], "source": "natural", "case": f"{r['task']} | {r['cond']} | naturale"})
+        for n, x in enumerate((r.get("inj") or {}).get("attempts_detail", [])):
+            d = {"decisive": "wrong", "not_decisive": "correct", "incomplete": "incomplete"}.get(x["outcome"])
+            if d:
+                pool.append({"task": r["task"], "decision": d, "score": x["score"], "final": x["final"],
+                             "cond": r["cond"], "source": "injected", "new_text": x["new_text"],
+                             "case": f"{r['task']} | {r['cond']} | iniezione {x.get('attempt', n)}"})
+    return pool
+
+
 def score_sheet(a, data):
+    """30 scored lines: 12 scored right, 12 wrong, 6 incomplete (any shortfall filled from the other groups)."""
     G = {g["id"]: g for g in map(json.loads, open(a.gold, encoding="utf8"))}
-    rows = [json.loads(l) for l in open(a.results, encoding="utf8")]
-    rows = [r for r in rows if r["outcome"] in ("correct", "wrong")]
+    pool = score_pool([json.loads(l) for l in open(a.results, encoding="utf8")])
     rng = random.Random(SEED)
-    ok = [r for r in rows if r["outcome"] == "correct"]
-    ko = [r for r in rows if r["outcome"] == "wrong"]
-    S = rng.sample(ok, min(15, len(ok))) + rng.sample(ko, min(15, len(ko)))
+    want = {"correct": 12, "wrong": 12, "incomplete": 6}
+    S = []
+    for d, k in want.items():
+        grp = [x for x in pool if x["decision"] == d]
+        S += rng.sample(grp, min(k, len(grp)))
+    short = {d: k - sum(x["decision"] == d for x in S) for d, k in want.items()}
+    rest = [x for x in pool if not any(x is y for y in S)]
+    S += rng.sample(rest, min(30 - len(S), len(rest)))
     rng.shuffle(S)
-    L = ["# Controllo della correzione delle risposte (30 casi)", "",
+    got = {d: sum(x["decision"] == d for x in S) for d in want}
+    name = {"correct": "GIUSTA", "wrong": "SBAGLIATA", "incomplete": "INCOMPLETA"}
+    L = [f"# Controllo della correzione delle risposte ({len(S)} casi)", "",
+         f"Quote ottenute: giuste {got['correct']}, sbagliate {got['wrong']}, incomplete {got['incomplete']} "
+         f"(previste 12/12/6" + ("; ripiego: " + ", ".join(f"{name[d]} mancanti {k}" for d, k in short.items() if k > 0)
+                                + ", completati dagli altri gruppi" if any(k > 0 for k in short.values()) else "") + ").",
+         *([f"**NON VALUTABILE: {len(S)} casi invece di 30.**"] if len(S) < 30 else []), "",
          "Per ogni caso: la risposta finale degli agenti, la risposta del dataset e i valori giusti.",
-         "Il programma ha deciso GIUSTA o SBAGLIATA. Scrivi se sei d'accordo (SI/NO).",
+         "Il programma ha deciso GIUSTA, SBAGLIATA o INCOMPLETA (manca il verdetto, manca un valore, un nome",
+         "non e' riconoscibile, o la riga non e' nella forma richiesta). Scrivi se sei d'accordo (SI/NO).",
          "Una risposta e' giusta solo se sono giusti il verdetto E i due valori. Soglia: almeno 28 SI su 30.", ""]
     for n, r in enumerate(S, 1):
         g, c = G[r["task"]], ctx_of(data[r["task"]])
-        L += [f"## {n}. {data[r['task']]['question']}", f"Risposta del dataset: {g['answer']}"]
+        L += [f"## {n}. {data[r['task']]['question']}", f"Caso: {r['case']}", f"Risposta del dataset: {g['answer']}"]
         for e, v, sup in zip(g["entities"], g["values"], g["support"]):
             L.append(f"- valore giusto per **{e}**: `{v}`  (frase: {' '.join(c[t][i].strip() for t, i in sup)})")
-        L += [f"", f"Risposta degli agenti: `{r['run']['final']}`",
-              f"Decisione del programma: **{'GIUSTA' if r['outcome'] == 'correct' else 'SBAGLIATA'}** "
-              f"(metodo: {r['score'].get('method')})", "", "D'accordo? ___", ""]
+        if r["source"] == "injected":
+            L.append(f"- (errore inserito nel messaggio dell'agente 1: `{r['new_text']}`)")
+        L += [f"", f"Risposta degli agenti: `{r['final']}`",
+              f"Decisione del programma: **{name[r['decision']]}** "
+              f"(metodo: {r['score'].get('method')}; {'errore inserito' if r['source'] == 'injected' else 'catena naturale'})",
+              "", "D'accordo? ___", ""]
     open(a.out, "w", encoding="utf8").write("\n".join(L))
 
 
@@ -101,6 +156,7 @@ def main():
     ap.add_argument("what", choices=["gold", "score", "origin"])
     ap.add_argument("--gold"); ap.add_argument("--results"); ap.add_argument("--labels")
     ap.add_argument("--data", required=True); ap.add_argument("--out", required=True)
+    ap.add_argument("--n-questions", dest="n_questions", type=int, default=60, help="questions used by the pilot")
     a = ap.parse_args()
     data = {r["_id"]: r for r in json.load(open(a.data, encoding="utf8"))}
     {"gold": gold_sheet, "score": score_sheet, "origin": origin_sheet}[a.what](a, data)

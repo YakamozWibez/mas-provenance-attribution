@@ -1,0 +1,3 @@
+\b(born first|born earlier|born later|older|younger|oldest|youngest|first born)\b
+\b(founded|established|formed|released|published|opened|created|introduced|started|began|built|debuted|premiered|launched|came out|discovered|invented)\b.*\b(first|earlier|later|before|after|more recent|most recently|recently)\b|\b(first|earlier)\b.*\b(founded|established|formed|released|published|opened|created|introduced|started|began|built|debuted|premiered|launched)\b
+\b(more|larger|bigger|higher|taller|longer|greater|fewer|less|smaller|shorter|lower|most|largest|longest|tallest|highest)\b

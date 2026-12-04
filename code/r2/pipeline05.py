@@ -37,7 +37,44 @@ def render_inputs05(messages, header0, question_only=False):
     return "\n".join(out)
 
 
-def run_chain05(task, writing, provenance, llm, fam, messages=None, start=1, max_tokens=600, visibility="spec"):
+LINE_RE = re.compile(r"^\**\s*(ANSWER|VALUES)\s*\**\s*:\s*\**\s*(.*)$", flags=re.I)
+
+RETRY_NOTE = ("Your previous output did not give the last two lines in the required form. Rewrite ONLY the "
+              "ANSWER and VALUES lines in the required form, without changing what they say: do not "
+              "reconsider the answer. Output only those two lines.")
+
+
+def merge_final_lines(text):
+    """05b: turn 'ANSWER: x | SOURCE: ..' and 'VALUES: a: 1; b: 2' into one 'FINAL: x; a: 1; b: 2 | SOURCE: ..'
+    line, so that parse_output (shared with pre-registrations 01-04) reads it. Text without these lines is
+    returned unchanged."""
+    lines = (text or "").splitlines()
+    got = {}
+    keep = []
+    for l in lines:
+        m = LINE_RE.match(l.strip())
+        if m and m.group(1).upper() not in got:
+            got[m.group(1).upper()] = m.group(2).strip()
+        else:
+            keep.append(l)
+    if not got:
+        return text
+    src = []
+    parts = []
+    for key in ("ANSWER", "VALUES"):
+        v = got.get(key, "")
+        if "|" in v:
+            v, s_ = v.split("|", 1)
+            src.append(s_.strip())
+        parts.append(v.strip())
+    final = "; ".join(p for p in parts if p)
+    srcs = [x for s_ in src for x in re.findall(r"M\d+\.E\d+", s_)]
+    keep.append(f"FINAL: {final}" + (f" | SOURCE: {', '.join(dict.fromkeys(srcs))}" if srcs else ""))
+    return "\n".join(keep)
+
+
+def run_chain05(task, writing, provenance, llm, fam, messages=None, start=1, max_tokens=600, visibility="spec",
+                format_retry=False):
     if messages is None:
         messages = [fam.task_message(task)]
     messages = copy.deepcopy(messages[:start])
@@ -49,11 +86,30 @@ def run_chain05(task, writing, provenance, llm, fam, messages=None, start=1, max
                            max_tokens=max_tokens)
         usage["in"] += u["in"]; usage["out"] += u["out"]; usage["calls"] += 1
         raw.append(text)
-        messages.append(parse_output(text, True, a))
+        msg = parse_output(merge_final_lines(text), True, a)
+        retry = None
+        if a == N_AGENTS and format_retry and hasattr(fam, "format_ok") and not fam.format_ok(msg["final"]):
+            # 05b: one format-only retry of the last two lines; the trigger uses the form only, never the gold
+            sys_p = system_prompt05(fam, a, writing, provenance) + "\n" + RETRY_NOTE
+            usr_p = (render_inputs05(messages, fam.header0, question_only=(visibility == "spec"))
+                     + "\n\nYOUR PREVIOUS OUTPUT:\n" + (text or ""))
+            t2, u2 = llm.call(sys_p, usr_p, max_tokens=max_tokens)
+            usage["in"] += u2["in"]; usage["out"] += u2["out"]; usage["calls"] += 1
+            m2 = parse_output(merge_final_lines(t2), True, a)
+            retry = {"raw": t2, "first_final": msg["final"], "retry_final": m2["final"]}
+            if m2["final"] is not None:
+                msg["elements"] = [e for e in msg["elements"] if not e.get("final")]
+                fe = next(e for e in m2["elements"] if e.get("final"))
+                msg["elements"].append(fe)
+                msg["final"] = m2["final"]
+        messages.append(msg)
+        if retry:
+            messages[-1]["format_retry"] = retry
     final = messages[-1]["final"]
     if final is not None and not final.strip():
         final = None  # "FINAL:" with nothing after it is a missing answer
     return {"messages": messages, "final": final, "usage": usage, "raw": raw,
+            "format_retry": messages[-1].get("format_retry"),
             "valid": all(m["valid"] for m in messages[1:]) and final is not None}
 
 
@@ -78,9 +134,19 @@ def _date_parts(s):
     return None
 
 
-def in_format_of(new, old):
+def _fmt_num(x):
+    """3.0 -> '3', 3.5 -> '3.5', -3.0 -> '-3' (no truncation, sign kept)."""
+    return str(int(x)) if x == int(x) else repr(x)
+
+
+def in_format_of(new, old, strict=False):
     """Write `new` in the format of `old` (the text being replaced): dates keep day-month
-    order and punctuation, a bare year stays a bare year, capitalisation follows the original."""
+    order and punctuation, a bare year stays a bare year, capitalisation follows the original.
+    strict (05b, audit round 2): a plain number keeps its sign and decimals (2 -> 3.5, not 3)."""
+    if strict and re.fullmatch(r"-?\d+(\.\d+)?", old.strip()) and not re.fullmatch(r"\d{4}", old.strip()):
+        from .fam05 import nums_strict
+        ns = nums_strict(new)
+        return _fmt_num(ns[0]) if len(ns) == 1 else None
     d_new, d_old = _date_parts(new), _date_parts(old)
     if d_new and d_old:
         day, mon, yr = d_new
@@ -129,11 +195,34 @@ def locate(text, value):
 
 
 # ---------------------------------------------------------------- injection
-def _cited(task, sid_list, value, fam):
-    """The M0 ids, among sid_list, whose sentence holds `value`."""
+def _cited(task, sid_list, value, fam, strict=False):
+    """The M0 ids, among sid_list, whose sentence holds `value`. strict (05b, audit round 3): the WHOLE value
+    must be one expression of the sentence (every component: day, month, year, number, unit)."""
     text = {v: s for k, v in fam.sentence_ids(task).items()
             for s in [dict((t, x) for t, x in task["context"])[k[0]][k[1]]]}
+    if strict:
+        from .fam05 import value_in_sentence
+        return [i for i in sid_list if value_in_sentence(value, text.get(i, ""))]
     return [i for i in sid_list if locate(text.get(i, ""), value)]
+
+
+_MON_CAP = "|".join(m.capitalize() for m in MONTHS)
+_QUANT_RES = [re.compile(r"\b\d{4}-\d{1,2}-\d{1,2}\b"),
+              re.compile(rf"\b\d{{1,2}}\s+({_MON_CAP})\s*,?\s*\d{{3,4}}\b", re.I),
+              re.compile(rf"\b({_MON_CAP})\s+\d{{1,2}}\s*,?\s*\d{{3,4}}\b", re.I),
+              re.compile(rf"\b({_MON_CAP})\s*,?\s*\d{{4}}\b", re.I)]
+
+
+def expand_span(text, pos):
+    """05b, audit round 3: the whole date expression of the item that contains the matched span (the year 2004
+    inside 'April 22, 2004' -> the whole date), so the replacement never leaves an unsupported day or month."""
+    a, b = pos
+    best = (a, b)
+    for rx in _QUANT_RES:
+        for m in rx.finditer(text):
+            if m.start() <= a and b <= m.end() and (m.end() - m.start()) > (best[1] - best[0]):
+                best = m.span()
+    return best
 
 
 def _names_other(text, own_name, other_name):
@@ -155,7 +244,8 @@ def _article(before, new):
     return before[:m.start(1)] + want + " "
 
 
-def inject05(clean, task, writing, provenance, llm, fam, rng, max_tokens=600, visibility="spec", scorer=None):
+def inject05(clean, task, writing, provenance, llm, fam, rng, max_tokens=600, visibility="spec", scorer=None,
+             format_retry=False):
     """Swap the compared value of one entity in agent 1's message for the other entity's value
     (or, when the two values are equal, for an alternative value of the same kind found in the
     distractor documents: gold05.py), then rerun agents 2-3. Returns (record, attempts).
@@ -190,24 +280,33 @@ def inject05(clean, task, writing, provenance, llm, fam, rng, max_tokens=600, vi
             pos = locate_span(e["text"], own)
             if not pos:
                 continue
+            if hasattr(fam, "FINAL_BLOCK"):  # 05b: replace the whole quantity, not a part of a date
+                pos = expand_span(e["text"], pos)
             span = e["text"][pos[0]:pos[1]]
             if _names_other(e["text"], G["entities"][i], G["entities"][j]):
                 continue  # the value appears in an item about the other entity: wrong target
-            v = in_format_of(new, span)
+            strict = hasattr(fam, "FINAL_BLOCK")  # 05b
+            v = in_format_of(new, span, strict=strict)
             if not v or _norm(v) == _norm(span):
                 continue
+            if strict:
+                from .fam05 import value_match_strict
+                # audit 05b round 2: the value WRITTEN must be the injected value (the other entity's), and must
+                # not still read as the original one; otherwise the attempt is dropped
+                if not value_match_strict(v, new) or value_match_strict(v, own):
+                    continue
             before = _article(e["text"][:pos[0]], v)  # "a British" -> "an Argentine" (no grammar tell)
             new_text = before + v + e["text"][pos[1]:]  # exactly where it was found
             if v not in new_text or new_text == e["text"]:
                 continue
-            slip = _cited(task, own_ids, own, fam)
-            conf = _cited(task, home, new, fam)
+            slip = _cited(task, own_ids, own, fam, strict=strict)
+            conf = _cited(task, home, v if strict else new, fam, strict=strict)  # 05b: the sentence holds the value written
             pert = copy.deepcopy(msgs[:2])
             for pe in pert[1]["elements"]:
                 if pe["id"] == e["id"]:
                     pe["text"] = new_text
             run = run_chain05(task, writing, provenance, llm, fam, messages=pert, start=2,
-                              max_tokens=max_tokens, visibility=visibility)
+                              max_tokens=max_tokens, visibility=visibility, format_retry=format_retry)
             sc = fam.score(run["final"], task, scorer)
             outcome = ("no_final" if run["final"] is None else "incomplete" if sc.get("incomplete")
                        else "decisive" if not sc["ok"] else "not_decisive")
