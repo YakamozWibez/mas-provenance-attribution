@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-04",
+  "model": "Qwen/Qwen3.5-9B",
+  "n": 60,
+  "prompts_hash": "36d1d0c39e61454b",
+  "config_hash": "2307b1c70556c355",
+  "config": {
+    "_note": "Pilot 05a (feasibility only). HotpotQA dev distractor, comparison questions. One natural run per question and condition. Amendment 1: max_tokens 600 -> 1500 (agent 1 ran out of tokens before writing any item).",
+    "seed": 20261203,
+    "n_questions": 60,
+    "max_tokens": 1500,
+    "temperature": 0.0,
+    "visibility": "spec",
+    "workers": 8,
+    "scorer_model": "openai/gpt-oss-120b",
+    "extra_body": {
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    },
+    "budget": {
+      "max_calls": 4000,
+      "max_cost_usd": 2.0,
+      "price_in_per_mtok": 0.17,
+      "price_out_per_mtok": 0.25
+    }
+  }
+}
