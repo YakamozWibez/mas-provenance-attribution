@@ -175,7 +175,7 @@ def main():
     ap.add_argument("--labeller", default="openai/gpt-oss-120b")
     ap.add_argument("--agents", default="Qwen/Qwen3.5-9B")
     ap.add_argument("--config", default="config_05a.json")
-    ap.add_argument("--family", choices=["05a", "05b"], default="05a")
+    ap.add_argument("--family", choices=["05a", "05b", "05c"], default="05a")
     a = ap.parse_args()
     cfg = json.load(open(a.config))
     gold = Comparison05.load_gold(a.gold)

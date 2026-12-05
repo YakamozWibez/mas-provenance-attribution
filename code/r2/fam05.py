@@ -510,7 +510,7 @@ def _name_score(n, e):
     return 3 if _exact_full(n, e) else 2 if _exact(n, e) else 1 if name_match(n, e) else 0
 
 
-def match_names(names, entities):
+def match_names(names, entities, score_name=None):
     """One-to-one assignment of the written names to the two entities: exact names first, then name_match.
     Returns [index of the written name for entity 0, for entity 1] or None if there is no assignment or two
     equally good ones."""
@@ -518,7 +518,7 @@ def match_names(names, entities):
     for perm in ((0, 1), (1, 0)):  # perm[i] = written name given to entity i
         sc = 0
         for i in (0, 1):
-            x = _name_score(names[perm[i]], entities[i])
+            x = (score_name or _name_score)(names[perm[i]], entities[i])
             if not x:
                 sc = None
                 break
@@ -564,11 +564,13 @@ class Comparison05b(Comparison05):
         "The VALUES are the dates or numbers themselves (for example 12 March 1950, 1987, 8,500), "
         "not words such as older, earlier, more or closer.")
     FINAL_EXAMPLE = "ANSWER: Lyon\nVALUES: Paris: 1801; Lyon: 1795"
+    _parse = staticmethod(parse_final_strict)      # 05c overrides (a "no winner" verdict may carry an explanation)
+    _score_name = staticmethod(_name_score)        # 05c overrides (names formed from initials, shortened words)
 
-    @staticmethod
-    def format_ok(final):
-        """Format only (no gold): the grammar of parse_final_strict, and each value holds a number."""
-        p = parse_final_strict(final)
+    @classmethod
+    def format_ok(cls, final):
+        """Format only (no gold): the grammar of the parser, and each value holds a number."""
+        p = cls._parse(final)
         return p is not None and all(nums_strict(v) for _, v in p[1])
 
     def verdict_ok(self, verdict, task):
@@ -584,7 +586,7 @@ class Comparison05b(Comparison05):
     def verdict_entity(self, verdict, task):
         """Index of the entity the verdict names, None if neither (or both equally)."""
         G = self.gold.get(task["id"])
-        sc = [_name_score(verdict, e) for e in G["entities"]]
+        sc = [self._score_name(verdict, e) for e in G["entities"]]
         if max(sc) > 0:
             return sc.index(max(sc)) if sc.count(max(sc)) == 1 else None
         al = [i for i in (0, 1) if alias_supported(verdict, task, G, i)]
@@ -613,14 +615,14 @@ class Comparison05b(Comparison05):
         if not self.format_ok(final):
             return {"ok": False, "verdict_ok": False, "values_ok": False, "uncertain": False,
                     "method": "incomplete_form", "incomplete": True}
-        verdict, pairs = parse_final_strict(final)
+        verdict, pairs = self._parse(final)
         names = [n for n, _ in pairs]
-        perm = match_names(names, G["entities"])
+        perm = match_names(names, G["entities"], self._score_name)
         method = "rule_strict"
         if perm is None:
             # one name matches one entity and the other name matches neither: elimination, only for an
             # alias that the task's text supports (audit 05b round 2: "New York Rangers" is not "York City")
-            hits = [[i for i in (0, 1) if _name_score(n, G["entities"][i])] for n in names]
+            hits = [[i for i in (0, 1) if self._score_name(n, G["entities"][i])] for n in names]
             for k in (0, 1):
                 if len(hits[k]) == 1 and not hits[1 - k]:
                     i = hits[k][0]
@@ -638,12 +640,97 @@ class Comparison05b(Comparison05):
 
     def pairs_by_entity(self, final, task):
         """{entity index: written value} for a line in the grammar (used to compare a retry with the first line)."""
-        p = parse_final_strict(final)
+        p = self._parse(final)
         G = self.gold.get(task["id"]) if task else None
         if not p or not G:
             return None
-        perm = match_names([n for n, _ in p[1]], G["entities"])
+        perm = match_names([n for n, _ in p[1]], G["entities"], self._score_name)
         return None if perm is None else {i: p[1][perm[i]][1] for i in (0, 1)}
+
+
+# ====================================================================== pre-registration 05c
+# Pilot 05b failed on criterion 4: a confusion makes the two values equal, agent 3 answers "Neither" and writes
+# an explanation as an extra part, or shortens a name ("4 WTC", "Penn State", "UCSF"). 05c changes only this.
+NO_WINNER_START = ("neither", "tie", "same", "both", "none", "simultaneously", "equal")
+
+
+def is_no_winner(verdict):
+    """A verdict that says no thing wins: 'Neither', 'Tie', 'Same year', 'Neither (same day)', 'Both in 1855'."""
+    w = re.findall(r"[a-z]+", re.sub(r"\([^)]*\)", " ", verdict or "").lower())  # raw words: 'The Neither Band' is not one
+    return bool(w) and w[0] in NO_WINNER_START
+
+
+def parse_final_05c(final):
+    """05b grammar, plus one case: a no-winner verdict may be followed by explanation parts before the two pairs
+    ('Neither; they were born on the same day; A: 1948; B: 1948'). The explanation is dropped; the last two parts
+    must be valid pairs, and the explanation parts may not contain a colon (a third pair such as 'A: unknown' is never
+    dropped). Any other line with more than three parts is still not in the grammar."""
+    p = parse_final_strict(final)
+    if p is not None:
+        return p
+    parts = [x.strip() for x in (final or "").split(";")]
+    if len(parts) < 4 or not is_no_winner(parts[0]):
+        return None
+    if any(":" in m for m in parts[1:-2]):
+        return None  # audit 05c: a middle part with a colon may be a third pair ('A: unknown'): not an explanation
+    return parse_final_strict("; ".join([parts[0]] + parts[-2:]))
+
+
+_ABBR_STOP = {"of", "the", "and", "at", "in", "for", "de", "la", "le", "a", "an"}
+
+
+def abbrev_match(written, entity):
+    """A shortened name: read in order, each written word is either the same word, the start (4+ letters) of the
+    entity's next word, or a block of capitals that are the initials of the entity's next words ('4 WTC' for
+    '4 World Trade Center', 'UCSF' for 'University of California, San Francisco', 'Penn State' for 'Pennsylvania
+    State University'). It must start at the entity's first word and cover at least two of its words."""
+    if "(" in (written or ""):
+        return False  # audit 05c: 'RJ (Rachel Jones)' names someone else explicitly; it is not read as a shortened name
+    ent = [w for w in _n(re.sub(r"\([^)]*\)", " ", entity or "")).split() if w not in _ABBR_STOP]
+    toks = re.findall(r"[A-Za-z0-9]+", written or "")
+    if not ent or not toks:
+        return False
+    k = 0
+    for t in toks:
+        tl = t.lower()
+        if k < len(ent) and tl == ent[k]:
+            k += 1
+        elif len(t) >= 2 and t.isupper() and t.isalpha() and "".join(w[0] for w in ent[k:k + len(t)]) == tl:
+            k += len(t)
+        elif k < len(ent) and len(tl) >= 4 and tl.isalpha() and ent[k].startswith(tl):
+            k += 1
+        else:
+            return False
+    return k >= 2
+
+
+def _name_score_05c(n, e):
+    return _name_score(n, e) or (1 if abbrev_match(n, e) else 0)
+
+
+class Comparison05c(Comparison05b):
+    """05c: as 05b, with an explicit instruction for the no-winner answer and for the names, the no-winner
+    explanation dropped by the parser, and shortened names read."""
+    name = "qa_comparison_05c"
+    FINAL_BLOCK = Comparison05b.FINAL_BLOCK + (
+        "\nIf the two values are equal, write exactly: ANSWER: neither (no explanation on that line)."
+        "\nIn VALUES, write each of the two names exactly as it is written in the QUESTION.")
+    _parse = staticmethod(parse_final_05c)
+    _score_name = staticmethod(_name_score_05c)
+
+    def verdict_entity(self, verdict, task):
+        """Audit 05c: a no-winner verdict names no winner, even when it contains a name ('Same as Lyon', 'Both share
+        Morgan Llywelyn's date of birth'); otherwise as 05b."""
+        if is_no_winner(verdict):
+            return None
+        return super().verdict_entity(verdict, task)
+
+    def verdict_kind(self, verdict, task):
+        """As 05b, but a no-winner verdict ('Same year', 'Neither (same day)') is always an answer (wrong), even
+        when its words also occur in the documents."""
+        if is_no_winner(verdict):
+            return "other"
+        return super().verdict_kind(verdict, task)
 
 
 # ---------------------------------------------------------------- 05b: direction of the comparison (gold check)
@@ -718,4 +805,4 @@ def winner_by_values(question, values, entities=()):
 
 
 def make_family(version, gold=None):
-    return {"05a": Comparison05, "05b": Comparison05b}[version](gold)
+    return {"05a": Comparison05, "05b": Comparison05b, "05c": Comparison05c}[version](gold)

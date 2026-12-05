@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-05",
+  "model": "Qwen/Qwen3.5-9B",
+  "n": 16,
+  "prompts_hash": "f2810fec2405880e",
+  "config_hash": "6a64bbf5761df9c6",
+  "config": {
+    "_note": "Pilot 05c (feasibility only). As 05b (HotpotQA dev distractor, date and number comparisons, two labelled final lines, one format-only retry, rule-only scoring), with three changes to the final line: an explicit instruction for the no-winner answer and for the names, a no-winner verdict followed by an explanation read as a verdict, shortened names read.",
+    "seed": 20261209,
+    "n_questions": 60,
+    "max_tokens": 1500,
+    "temperature": 0.0,
+    "visibility": "spec",
+    "workers": 8,
+    "scorer_model": null,
+    "extra_body": {
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    },
+    "budget": {
+      "max_calls": 4000,
+      "max_cost_usd": 2.0,
+      "price_in_per_mtok": 0.17,
+      "price_out_per_mtok": 0.25
+    },
+    "format_retry": true
+  }
+}

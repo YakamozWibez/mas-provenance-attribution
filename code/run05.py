@@ -206,7 +206,8 @@ def mark_retry(fr, fam, task):
     from r2.fam05 import value_match_strict
     p1, p2 = fam.pairs_by_entity(fr.get("first_final"), task), fam.pairs_by_entity(fr["retry_final"], task)
     fr["values_changed"] = (None if p1 is None or p2 is None else any(
-        not (value_match_strict(p1[i], p2[i]) and value_match_strict(p2[i], p1[i])) for i in (0, 1)))
+        _norm(p1[i]) != _norm(p2[i]) and not (value_match_strict(p1[i], p2[i]) and value_match_strict(p2[i], p1[i]))
+        for i in (0, 1)))  # audit 05c: the same text is not a change ('missing' / 'missing')
 
 
 def _frac(a, b):
@@ -306,7 +307,7 @@ def main():
     ap.add_argument("--config", default="config_05a.json")
     ap.add_argument("--out", default="results_05")
     ap.add_argument("--workers", type=int, default=None)
-    ap.add_argument("--family", choices=["05a", "05b"], default="05a")
+    ap.add_argument("--family", choices=["05a", "05b", "05c"], default="05a")
     a = ap.parse_args()
     cfg = json.load(open(a.config))
     gold = Comparison05.load_gold(a.gold)
