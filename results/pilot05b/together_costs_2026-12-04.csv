@@ -1,0 +1,13 @@
+date_utc,model,token_type,cached,million_tokens,unit_price_usd,amount_usd,key
+2026-12-04,openai/gpt-oss-120b,INPUT,false,0.10868,$0.15,$0.02,A
+2026-12-04,openai/gpt-oss-120b,OUTPUT,false,0.121564,$0.60,$0.07,A
+2026-12-04,openai/gpt-oss-120b,INPUT,true,0.055451,$0.15,$0.01,A
+2026-12-04,qwen/qwen3.5-9b,INPUT,false,0.821304,$0.17,$0.14,A
+2026-12-04,qwen/qwen3.5-9b,OUTPUT,false,0.156385,$0.25,$0.04,A
+2026-12-04,qwen/qwen3.5-9b,INPUT,true,0.228672,$0.17,$0.04,A
+2026-12-04,openai/gpt-oss-120b,INPUT,false,0.265322,$0.15,$0.04,B
+2026-12-04,openai/gpt-oss-120b,OUTPUT,false,0.153573,$0.60,$0.09,B
+2026-12-04,openai/gpt-oss-120b,INPUT,true,0.080469,$0.15,$0.01,B
+2026-12-04,qwen/qwen3.5-9b,INPUT,false,1.132103,$0.17,$0.19,B
+2026-12-04,qwen/qwen3.5-9b,OUTPUT,false,0.286904,$0.25,$0.07,B
+2026-12-04,qwen/qwen3.5-9b,INPUT,true,0.404288,$0.17,$0.07,B
