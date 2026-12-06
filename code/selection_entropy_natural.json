@@ -1,0 +1,746 @@
+[
+{
+"pilot": "05b",
+"task": "5a74bc1555429929fddd84dd",
+"cond": "light",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5abfd83f5542997ec76fd45c",
+"cond": "light",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a7da0de5542990b8f5039d7",
+"cond": "light",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a753ff455429916b01642bc",
+"cond": "light",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a7e37095542995ed0d166d5",
+"cond": "light",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a8534305542997b5ce3ffc4",
+"cond": "light",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a8fd9ac5542990a98493570",
+"cond": "light",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5ac2ed41554299218029db96",
+"cond": "light",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a77bdcb5542997042120b0b",
+"cond": "light+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a753ff455429916b01642bc",
+"cond": "light+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a721e0e55429971e9dc928d",
+"cond": "light+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a7d2afd5542995f4f402221",
+"cond": "light+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a7562045542992db947364f",
+"cond": "light+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a729fa15542994cef4bc397",
+"cond": "light+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5adc0f8d55429947ff1738ef",
+"cond": "light+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5ae54eea5542993aec5ec19d",
+"cond": "light+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a7103b35542994082a3e4c0",
+"cond": "normal",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a8389445542996488c2e450",
+"cond": "normal",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a7e21165542995ed0d166a2",
+"cond": "normal",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a7a6ee75542996c55b2ddac",
+"cond": "normal",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a838eba5542992ef85e22fe",
+"cond": "normal",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a7785af55429949eeb29ec2",
+"cond": "normal",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a7e22ed5542995ed0d166a7",
+"cond": "normal",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a794f8155429970f5fffe95",
+"cond": "normal",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a7e22ed5542995ed0d166a7",
+"cond": "normal+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a7ab1b055429927d897bef4",
+"cond": "normal+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5ab82bbb5542990e739ec84c",
+"cond": "normal+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a75eb125542994ccc918659",
+"cond": "normal+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5ab9379a554299753720f79d",
+"cond": "normal+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a8f64e0554299458435d60b",
+"cond": "normal+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a739d8755429978a71e9048",
+"cond": "normal+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a8fd9ac5542990a98493570",
+"cond": "normal+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a769b0d5542993569682c50",
+"cond": "strong",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a8f64e0554299458435d60b",
+"cond": "strong",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a7d2afd5542995f4f402221",
+"cond": "strong",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a7e22ed5542995ed0d166a7",
+"cond": "strong",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a7797a555429967ab105208",
+"cond": "strong",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a74c2bd5542996c70cfadda",
+"cond": "strong",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5ae0f97a5542997b2ef7d0c1",
+"cond": "strong",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a7e21165542995ed0d166a2",
+"cond": "strong",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5abfa0285542990832d3a171",
+"cond": "strong+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a7ced4355429909bec76895",
+"cond": "strong+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a729fa15542994cef4bc397",
+"cond": "strong+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a838eba5542992ef85e22fe",
+"cond": "strong+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a8fd9ac5542990a98493570",
+"cond": "strong+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a7d2afd5542995f4f402221",
+"cond": "strong+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05b",
+"task": "5a74c2bd5542996c70cfadda",
+"cond": "strong+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7222b155429971e9dc92c4",
+"cond": "light",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a79c9cc554299148911fa53",
+"cond": "light",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a8a547d55429970aeb70293",
+"cond": "light",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a8f799d55429918e830d22d",
+"cond": "light",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a74702555429929fddd8428",
+"cond": "light",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7aa2a255429941d65f270e",
+"cond": "light",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7c34905542996dd594b8d5",
+"cond": "light",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5ab8f4ee5542991b5579f091",
+"cond": "light",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7d2b535542995f4f402224",
+"cond": "light+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a75f0bf5542994ccc91866b",
+"cond": "light+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a79cd665542994bb94570bf",
+"cond": "light+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a77474855429972597f14e4",
+"cond": "light+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a79c1185542994bb9457065",
+"cond": "light+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7ca0ef55429907fabeefd3",
+"cond": "light+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5ac294b955429921a00aafd0",
+"cond": "light+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a8cea40554299441c6b9f76",
+"cond": "light+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7d2b535542995f4f402224",
+"cond": "normal",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a8f799d55429918e830d22d",
+"cond": "normal",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7456ec55429979e288290f",
+"cond": "normal",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a74702555429929fddd8428",
+"cond": "normal",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7c6b86554299683c1c62ff",
+"cond": "normal",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7aa2a255429941d65f270e",
+"cond": "normal",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a834ed95542990548d0b1ca",
+"cond": "normal",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7128b05542994082a3e5f2",
+"cond": "normal",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7e040f5542990b8f503b13",
+"cond": "normal+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7456ec55429979e288290f",
+"cond": "normal+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5ac0e6fa5542996f0d89cc35",
+"cond": "normal+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7af1a955429931da12c98f",
+"cond": "normal+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7fb1e55542995d8a8ddef7",
+"cond": "normal+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7642f7554299109176e6e8",
+"cond": "normal+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7dca645542990b8f503aab",
+"cond": "normal+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7c64bc5542996dd594b913",
+"cond": "normal+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a8c49655542995e66a47598",
+"cond": "strong",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a901d6c5542995651fb50bd",
+"cond": "strong",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5ae02b6c55429924de1b7044",
+"cond": "strong",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7ce100554299683c1c63b5",
+"cond": "strong",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a834ed95542990548d0b1ca",
+"cond": "strong",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a726b0f5542997f827839be",
+"cond": "strong",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7c6b86554299683c1c62ff",
+"cond": "strong",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a74a26a55429979e28829d6",
+"cond": "strong+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7b40cd5542995eb53be8d4",
+"cond": "strong+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a7c34905542996dd594b8d5",
+"cond": "strong+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a76387d554299109176e6ba",
+"cond": "strong+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a756b175542996c70cfaef7",
+"cond": "strong+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a8f799d55429918e830d22d",
+"cond": "strong+prov",
+"natural": true,
+"entity": 0,
+"category": "natural_correct"
+},
+{
+"pilot": "05c",
+"task": "5a726b0f5542997f827839be",
+"cond": "strong+prov",
+"natural": true,
+"entity": 1,
+"category": "natural_correct"
+}
+]

@@ -64,3 +64,35 @@ Run as planned: 186 cases, each answered 10 times by agent 3 at temperature 0.7.
 1. When agent 3 overrides another agent's value, an invented value comes with more uncertainty than a restored one. The difference is real, but it is too small to tell the two apart case by case.
 2. **When agent 3 propagates an injected error, it is the most certain of all** ($H$ = 0.47 bits). An uncertainty-based check would therefore miss the most common errors, the propagated ones (582 of 707 injected reruns). This supports attributing errors from the trace, with declared provenance, rather than from the agents' own uncertainty.
 3. Sampling more answers and taking the majority does not help; it lowers the rate of restored values (39 against 48 of 93).
+
+## Follow-up: correct natural chains (written 6 December 2026, before this run)
+
+**Question.** Agent 3 propagates an injected error with the lowest entropy of all (0.47 bits). Is that low entropy specific to errors, or is it what agent 3 does whenever its input is consistent, true or false? If it is the latter, low entropy cannot flag propagated errors.
+
+**Cases** (`selection_entropy_natural.json`): 93 correct natural chains (no injection), drawn at random (seed 20261207) in about equal numbers per pilot and condition. For each, agent 3 is re-run 10 times at temperature 0.7 on the input it received, with the same labels as above. The entity whose value is labelled is drawn at random.
+
+**Prediction (Claude, accepted by the author):** the entropy of correct natural chains is as low as that of propagated errors.
+
+**Decision rule:**
+- **Confirmed:** mean $H$ of correct natural chains at most 0.70 bits, and the AUROC for telling them from propagated errors by entropy below 0.60. Agent 3 is equally certain whether its consistent input is true or false.
+- **Refuted:** mean $H$ at least 0.90 bits, in the range of the overrides. Low entropy would then be specific to propagated errors, which would be worth a dedicated study.
+- **In between:** reported as inconclusive.
+
+### Follow-up result (6 December 2026)
+
+Run as planned: 93 correct natural chains, 10 samples each, 937 calls, about 0.11 USD. Outputs: `results/entropy/natural_05b.jsonl` and `results/entropy/natural_05c.jsonl`.
+
+| Cases | n | mean $H$ (bits) | cases with $H = 0$ |
+|---|---|---|---|
+| correct natural chains | 93 | 0.199 | 68 |
+| propagated injected errors | 93 | 0.473 | 51 |
+
+- **Difference:** $H(\text{correct}) - H(\text{propagated}) = -0.275$, 95% CI $[-0.440, -0.120]$. Resampling by question, added after the run, gives $[-0.445, -0.102]$.
+- **Telling them apart by entropy:** taking lower $H$ as the sign of a correct chain, the AUROC is 0.602 (printed by the script as 0.398, which is the opposite orientation).
+
+**Outcome under the decision rule: in between, so inconclusive.** The mean $H$ of correct chains (0.199) meets the first condition for "confirmed" (at most 0.70). But the AUROC of 0.602 misses the second (below 0.60), by 0.002. It is far from "refuted" (mean at least 0.90).
+
+**What it shows.**
+- **The prediction was half wrong.** Correct chains are not "as certain as" propagated errors: they are even more certain. A propagated error carries a little more uncertainty than a correct answer.
+- **The difference is too small to flag errors.** Low entropy is the common case for both, and the AUROC of 0.60 is barely above chance.
+- **Corrected reading of the first result.** Among the injected cases, propagated errors had the lowest entropy. Against correct chains, they are slightly less certain, but still far more certain than overrides. The defensible statement is therefore: *agent 3's own uncertainty barely separates a propagated error from a correct answer* (AUROC about 0.60). The earlier wording, "propagated errors are the most certain of all", held only among injected cases.

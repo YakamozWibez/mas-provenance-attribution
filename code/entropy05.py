@@ -61,14 +61,22 @@ def run(a):
     usage = {"in": 0, "out": 0, "calls": 0}
 
     def one(s):
-        r = rows[(s["task"], s["cond"])]; att = r["inj"]["attempts_detail"][s["attempt"]]; task = tasks[s["task"]]
-        pert = copy.deepcopy(r["run"]["messages"][:2])
-        for e in pert[1]["elements"]:
-            if e["id"] == att["element"]:
-                e["text"] = att["new_text"]
-        raw2 = att["raw"][0] if isinstance(att["raw"], list) else att["raw"]
-        msgs = pert + [parse_output(merge_final_lines(raw2), True, 2)]
-        i = att["entity"]; true = G[s["task"]]["values"][i]
+        r = rows[(s["task"], s["cond"])]; task = tasks[s["task"]]
+        if s.get("natural"):
+            # follow-up: a correct NATURAL chain, agent 3 re-run on the input it received (no injection);
+            # the entity used for the value label is drawn at random in the selection file
+            msgs = copy.deepcopy(r["run"]["messages"][:3])
+            i = s["entity"]
+        else:
+            att = r["inj"]["attempts_detail"][s["attempt"]]
+            pert = copy.deepcopy(r["run"]["messages"][:2])
+            for e in pert[1]["elements"]:
+                if e["id"] == att["element"]:
+                    e["text"] = att["new_text"]
+            raw2 = att["raw"][0] if isinstance(att["raw"], list) else att["raw"]
+            msgs = pert + [parse_output(merge_final_lines(raw2), True, 2)]
+            i = att["entity"]
+        true = G[s["task"]]["values"][i]
         samples, u = [], {"in": 0, "out": 0, "calls": 0}
         for _ in range(a.n):
             run_ = run_chain05(task, r["writing"], r["prov"], llm, fam, messages=msgs, start=3,
@@ -92,7 +100,8 @@ def run(a):
         return rec
 
     with ThreadPoolExecutor(max_workers=a.workers) as ex:
-        for k, _ in enumerate(as_completed([ex.submit(one, s) for s in sel]), 1):
+        for k, fut in enumerate(as_completed([ex.submit(one, s) for s in sel]), 1):
+            fut.result()  # an error in a case stops the run and is shown (it was silent before)
             if k % 20 == 0 or k == len(sel):
                 cost = (usage["in"] * cfg["budget"]["price_in_per_mtok"] + usage["out"] * cfg["budget"]["price_out_per_mtok"]) / 1e6
                 print(f"{k}/{len(sel)} cases, calls {usage['calls']}, cost ~{cost:.3f} USD", flush=True)
@@ -118,6 +127,17 @@ def analyze(a):
         auc = sum((1 if x < y else 0.5 if x == y else 0) for x in rs for y in iv) / (len(rs) * len(iv))
         print(f"H(invented) - H(restored) = {d:+.3f}  95% CI [{bs[124]:+.3f}, {bs[4874]:+.3f}]")
         print(f"AUROC of low H as a sign of a restored (true) value: {auc:.3f}  (0.5 = no information)")
+    nc, pr = by.get("natural_correct", []), by.get("propagated", [])
+    if nc and pr:  # follow-up (plan addendum): correct natural chains vs propagated errors
+        d = sum(nc) / len(nc) - sum(pr) / len(pr)
+        bs = []
+        for _ in range(5000):
+            x = [rng.choice(nc) for _ in nc]; y = [rng.choice(pr) for _ in pr]
+            bs.append(sum(x) / len(x) - sum(y) / len(y))
+        bs.sort()
+        auc = sum((1 if x > y else 0.5 if x == y else 0) for x in nc for y in pr) / (len(nc) * len(pr))
+        print(f"H(natural correct) - H(propagated) = {d:+.3f}  95% CI [{bs[124]:+.3f}, {bs[4874]:+.3f}]; "
+              f"AUROC (higher H = correct) {auc:.3f}")
     ov = [r for r in R if r["category"] in ("restored_true", "invented")]
     if ov:
         print(f"overrides: original answer restored the true value {sum(r['category'] == 'restored_true' for r in ov)}/{len(ov)}; "
