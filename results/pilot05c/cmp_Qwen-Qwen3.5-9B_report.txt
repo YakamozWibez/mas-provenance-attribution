@@ -1,0 +1,43 @@
+PER CONDITION (natural runs)
+cond              n  correct   wrong  nofinal incompl  uncert words/it   <=8w  samek m1empty
+normal           60    0.967   0.033    0.000   0.000   0.000      8.0  0.753  0.000   0.000
+normal+prov      60    0.967   0.033    0.000   0.000   0.000      8.9  0.641  0.000   0.000
+light            60    0.967   0.033    0.000   0.000   0.000      4.4  0.997  0.000   0.000
+light+prov       60    0.967   0.033    0.000   0.000   0.000      5.2  0.995  0.000   0.000
+strong           60    0.850   0.150    0.000   0.000   0.000      2.1  0.999  0.000   0.000
+strong+prov      60    0.867   0.133    0.000   0.000   0.000      3.9  0.996  0.000   0.000
+
+INJECTED TRACK (on correct natural runs)
+cond            base  decisive  no_final  incompl  not_dec  no_target  mean k  k slip  k conf  indist  srcbad
+normal            58     0.948     0.000    0.000    0.167      0.017    1.75     nan     nan       0       0
+normal+prov       58     0.983     0.000    0.000    0.000      0.017     nan    1.00    1.00       0       0
+light             58     0.931     0.000    0.000    0.069      0.052    1.37     nan     nan       0       0
+light+prov        58     0.983     0.000    0.034    0.000      0.000     nan    1.00    1.00       0       0
+strong            51     0.902     0.000    0.021    0.000      0.078    3.22     nan     nan       0       0
+strong+prov       52     0.923     0.000    0.098    0.115      0.019     nan    1.00    1.35       0       0
+  (decisive above = share of the correct natural runs; criterion 1 uses the questions used, below)
+
+CRITERIA (numerator / denominator)
+SAMPLE COMPLETE: yes
+C1 decisive injections / questions used, per condition (threshold >= 0.50):
+  normal         55/60 = 0.917
+  normal+prov    57/60 = 0.950
+  light          54/60 = 0.900
+  light+prov     57/60 = 0.950
+  strong         46/60 = 0.767
+  strong+prov    48/60 = 0.800
+C2 pairs indistinguishable OR failed source check, each pair once: 0/162 = 0.000 (threshold <= 0.10)
+C3 mean look-alikes k without sources, full precision: normal 1.745455 (n=55), light 1.370370 (n=54), strong 3.217391 (n=46) (strong > normal: yes)
+C4 incomplete: natural runs / runs | injected reruns / reruns, per condition (threshold <= 0.10 each):
+C5 no final answer: natural / runs | injected / reruns (threshold <= 0.05 each):
+  normal         C4 0/60 = 0.000 [form 0, names 0] | 0/66 = 0.000 [form 0, names 0]   C5 0/60 = 0.000 | 0/66 = 0.000
+  normal+prov    C4 0/60 = 0.000 [form 0, names 0] | 0/57 = 0.000 [form 0, names 0]   C5 0/60 = 0.000 | 0/57 = 0.000
+  light          C4 0/60 = 0.000 [form 0, names 0] | 0/58 = 0.000 [form 0, names 0]   C5 0/60 = 0.000 | 0/58 = 0.000
+  light+prov     C4 0/60 = 0.000 [form 0, names 0] | 2/59 = 0.034 [form 2, names 0]   C5 0/60 = 0.000 | 0/59 = 0.000
+  strong         C4 0/60 = 0.000 [form 0, names 0] | 1/47 = 0.021 [form 1, names 0]   C5 0/60 = 0.000 | 0/47 = 0.000
+  strong+prov    C4 0/60 = 0.000 [form 0, names 0] | 6/61 = 0.098 [form 6, names 0]   C5 0/60 = 0.000 | 0/61 = 0.000
+FORMAT-ONLY RETRY (reported): used / runs; verdict changed / comparable; value of an entity changed / comparable (first line not in the grammar: not comparable); still incomplete after it / used
+  natural   3/360; 1/1; 1/1; 0/3
+  injected  14/348; 1/10; 0/9; 9/14
+
+CALLS 1793 | TOKENS IN 1232241 | TOKENS OUT 211831
