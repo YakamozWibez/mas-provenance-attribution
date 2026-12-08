@@ -190,6 +190,24 @@ def judge_sheet(a, data):
                 L.append(f"[{e['id']}] {'FINAL: ' if e.get('final') else ''}{e['text']}{src}{mark}")
         L += ["```", f"Risposta finale: `{inj['run']['final']}`", "", "Una sola origine? UNICA / DUE: ___", ""]
         key.append({"n": k, "task": r["task"], "cond": r["cond"], "injected_element": inj["element"]})
+
+    # Second sheet (pre-reg 05): verify that `hit` is computed correctly against the stored truth.
+    if getattr(a, "judge", None):
+        jrows = [json.loads(x) for x in open(a.judge, encoding="utf8") if x.strip()]
+        jinj = [j for j in jrows if j.get("track") == "injected"]
+        JS = random.Random(SEED + 1).sample(jinj, min(n, len(jinj)))
+        L += ["", "---", "", f"# Verifica del calcolo di `hit` ({len(JS)} risposte del giudice)", "",
+              "Per ogni riga: l'elemento scelto dal giudice, la verita' registrata (elemento iniettato) e l'hit",
+              "calcolato dal programma. Controlla solo che hit sia vero quando e solo quando i due elementi",
+              "coincidono. Scrivi SI se il calcolo e' corretto, NO altrimenti. (Non valuti se il giudice ha ragione:",
+              "solo se l'etichetta hit e' calcolata bene.)", ""]
+        for k, j in enumerate(JS, 1):
+            hit = bool(j.get("hit"))
+            match = (j.get("j_element_id") == j.get("truth"))
+            L += [f"{k}. {j.get('task')} | {j.get('cond')} | {j.get('kind')}",
+                  f"   giudice: `{j.get('j_element_id')}`   verita': `{j.get('truth')}`   "
+                  f"hit={hit}   (elementi uguali? {match})   ->  hit corretto? SI / NO: ___", ""]
+
     open(a.out, "w", encoding="utf8").write("\n".join(L))
     json.dump(key, open(a.out.replace(".md", "_key.json"), "w"), indent=1)
 
@@ -197,7 +215,7 @@ def judge_sheet(a, data):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("what", choices=["gold", "score", "origin", "judge"])
-    ap.add_argument("--gold"); ap.add_argument("--results"); ap.add_argument("--labels")
+    ap.add_argument("--gold"); ap.add_argument("--results"); ap.add_argument("--labels"); ap.add_argument("--judge")
     ap.add_argument("--data", required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--n-questions", dest="n_questions", type=int, default=60, help="questions used by the pilot")
     ap.add_argument("--sample", type=int, default=None,

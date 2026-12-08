@@ -308,12 +308,48 @@ def _mk_judge_rows():
 
 _r05 = _A05.analyze(_mk_judge_rows())
 check("analyze_05: H1a point 0.5, gated pass", abs(_r05["H1a"][0] - 0.5) < 1e-9 and _r05["H1a"][1] > 0)
-check("analyze_05: H1b point 1.0, gated pass", abs(_r05["H1b"][0] - 1.0) < 1e-9 and _r05["H1b"][1] > 0)
+check("analyze_05: H1b point 1.0 but INCONCLUSIVE at n=20 (<91)",
+      abs(_r05["H1b"][0] - 1.0) < 1e-9 and _r05["H1b_n_quadruples"] == 20 and "inconclusive" in _r05["H1b_verdict"])
+check("analyze_05: joint primary 'no' while H1b inconclusive", _r05["joint_primary"] == "no")
 check("analyze_05: H2 point 0.5, gated pass", abs(_r05["H2_slip_vs_conf"][0] - 0.5) < 1e-9 and _r05["H2_slip_vs_conf"][1] > 0)
 check("analyze_05: Delta_conf inconclusive", _A05.three_way(_r05["Delta_conf"]) == "no effect / inconclusive")
 check("analyze_05: 1/k diff below 0", _r05["k_bound"][0][2] < 0)
 check("analyze_05: CI ordering lo<=point<=hi", all(c[1] <= c[0] <= c[2] + 1e-9 for c in
       (_r05["H1a"], _r05["H1b"], _r05["H2_slip_vs_conf"], _r05["Delta_conf"])))
+
+
+# --- F1 regression (ChatGPT audit, 3957128): H1b must use the SAME questions (quadruples) and the 91 threshold ---
+def _judge_rows(spec):
+    rows = []
+    for task, lvls in spec:
+        for lvl, arms in lvls.items():
+            for arm, h in arms.items():
+                rows.append({"task": task, "cond": lvl if arm == "none" else lvl + "+prov",
+                             "track": "injected", "kind": arm, "k": 1, "indistinguishable": False,
+                             "j_agent": 1 if h else 2, "truth": "M1.E1", "hit": bool(h), "hit_same_mistake": bool(h)})
+    return rows
+
+
+_q90 = _A05.analyze(_judge_rows([(f"a{i}", {"strong": {"none": 0, "slip": 1}, "normal": {"none": 0, "slip": 0}})
+                                 for i in range(90)]))
+check("analyze_05 F1: 90 quadruples, DiD +1 -> INCONCLUSIVE (not PASS)",
+      abs(_q90["H1b"][0] - 1.0) < 1e-9 and _q90["H1b_n_quadruples"] == 90 and "inconclusive" in _q90["H1b_verdict"])
+
+_q91 = _A05.analyze(_judge_rows([(f"a{i}", {"strong": {"none": 0, "slip": 1}, "normal": {"none": 0, "slip": 0}})
+                                 for i in range(91)]))
+check("analyze_05 F1: 91 quadruples, DiD +1 -> PASS",
+      _q91["H1b_n_quadruples"] == 91 and _q91["H1b_verdict"] == "PASS")
+
+_comp = _A05.analyze(_judge_rows(
+    [(f"q{i}", {"strong": {"none": 0, "slip": 0}, "normal": {"none": 0, "slip": 0}}) for i in range(91)]
+    + [(f"s{i}", {"strong": {"none": 0, "slip": 1}}) for i in range(59)]))
+check("analyze_05 F1: within-quadruple DiD is ~0, not inflated by composition",
+      abs(_comp["H1b"][0]) < 1e-9 and _comp["H1b_n_quadruples"] == 91 and _A05.gate_lo(_comp["H1b"]) == "no")
+check("analyze_05 F1: pre-amendment marginal estimate would have inflated to ~0.393",
+      abs(_comp["H1b_marginal"][0] - 59.0 / 150.0) < 1e-9)
+
+check("analyze_05: fmt() handles a non-estimable (None) contrast without crashing",
+      _A05.fmt((None, float("nan"), float("nan"))) == "n/a (not estimable)")
 
 # entropy05.classify_attempt: propagated / restored_true / invented
 _famc = _mkfam("05c", GOLD)
@@ -324,6 +360,8 @@ check("entropy05: restored_true (override to the true value)",
       _E05.classify_attempt({"final": "Ann Moor; Ann Moor: 12 March 1950; Bea Lund: 1932", "entity": 0, "value": "1932"}, TASK, _gv, _famc) == "restored_true")
 check("entropy05: invented (override to another wrong value)",
       _E05.classify_attempt({"final": "Ann Moor; Ann Moor: 1961; Bea Lund: 1932", "entity": 0, "value": "1932"}, TASK, _gv, _famc) == "invented")
+check("entropy05: omission (digitless value) is NOT counted as an override",
+      _E05.classify_attempt({"final": "Ann Moor; Ann Moor: unknown; Bea Lund: 1932", "entity": 0, "value": "1932"}, TASK, _gv, _famc) in ("omission", None))
 
 print(f"\nfailures: {len(FAILS)}")
 raise SystemExit(1 if FAILS else 0)

@@ -159,6 +159,11 @@ def classify_attempt(att, task, gold_values, fam):
     v3 = pairs.get(i)
     if v3 is None:
         return None
+    # An omission (the agent wrote a placeholder/word such as "unknown", "missing", "[Not in context]",
+    # "Lower" rather than a date or number) is NOT an override: the pilot note counted these separately,
+    # not as inventions. A real date/number value always contains a digit; a digitless value is an omission.
+    if not any(ch.isdigit() for ch in str(v3)):
+        return "omission"
     if value_match_strict(v3, att["value"]):
         return "propagated"
     if value_match_strict(v3, gold_values[i]):
@@ -184,7 +189,7 @@ def build_selection(cmp_rows, gold, fam, tasks, pilot, seed):
         gv = gold[r["task"]]["values"]
         for n, att in enumerate(inj.get("attempts_detail", [])):
             cat = classify_attempt(att, task, gv, fam)
-            if cat is None:
+            if cat in (None, "omission"):   # omissions are not overrides (match the pilot note: 48/93, not 48/104)
                 continue
             rec = {"pilot": pilot, "task": r["task"], "cond": r["cond"], "attempt": n, "category": cat}
             (propagated if cat == "propagated" else overrides).append(rec)

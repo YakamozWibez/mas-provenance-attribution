@@ -1,26 +1,29 @@
 #!/usr/bin/env python3
 """Pre-registration 05: analysis of the judge's accuracy on the injected track.
 
-Committed in the registration commit, BEFORE the judge is run. It reads the judge output
-(judge05.py WITHOUT --pilot; it stores `truth`, `hit`, `hit_same_mistake`) and reports:
+Committed in the registration commit, BEFORE the judge is run (judge05.py WITHOUT --pilot stores
+`truth`, `hit`, `hit_same_mistake`). Reports:
 
-  Primary (two co-primary):
-    H1a  sources help:            Delta_slip = J_slip - J_none, pooled over writing levels,
-                                  paired by (question, level); gated: 95% CI lower bound > 0.
-    H1b  help more when short:    (Delta_slip)_strong - (Delta_slip)_normal; gated: CI lower bound > 0.
-  Secondary, confirmatory:
-    H2   slip vs confusion:       J_slip - J_conf, paired within the rerun; gated: CI lower bound > 0.
-         Delta_conf = J_conf - J_none: three-way verdict (helps / hurts / no effect-inconclusive).
-  Secondary, descriptive (CIs, not gated):
-    the 1/k bound; agent- vs element-level accuracy and hit_same_mistake; per-condition accuracy;
-    the natural track.
+  Primary (two co-primary; the joint claim needs BOTH):
+    H1a  sources help:          Delta_slip = J_slip - J_none, pooled over levels, paired by (question, level);
+                                gated: 95% CI lower bound > 0.
+    H1b  more when short:       within-QUADRUPLE difference-in-differences (d_strong - d_normal on the SAME
+                                questions, decisive in all four of strong/strong+prov/normal/normal+prov);
+                                gated: 95% CI lower bound > 0 AND at least 91 quadruples, else INCONCLUSIVE.
+                                A marginal-difference version is reported as sensitivity only (NOT gated).
+  Secondary, confirmatory:  H2 slip - confusion (within rerun); Delta_conf (three-way).
+  Secondary, descriptive:   slip effect at light; per-condition accuracy; the 1/k table; the natural track.
 
-Element-level `hit` is the primary metric. The judge is run without the correct answer.
-CIs are 95% cluster bootstrap BY QUESTION (a question resampled with all its cases), 5,000
-resamples, seed 4.
+Amendment of 8 December 2026 (after the ChatGPT audit of commit 3957128, BEFORE any 05 run; no 05
+judge output existed): H1b was computing a difference of MARGINAL means on possibly different question
+sets and report() printed PASS regardless of the quadruple count. Both are fixed here; the old marginal
+estimate is kept as a labelled sensitivity.
+
+Element-level `hit` is the primary metric; the judge is run without the correct answer.
+CIs: 95% cluster bootstrap BY QUESTION, 5,000 resamples, seed 4.
 
   python3 analyze_05.py RESULTS.jsonl JUDGE.jsonl LABELS.jsonl --out analysis_05.txt
-  python3 analyze_05.py JUDGE.jsonl                 # judge output alone is enough for the hypotheses
+  python3 analyze_05.py JUDGE.jsonl [--exclude-flagged flagged.json]
 """
 import argparse
 import json
@@ -29,6 +32,7 @@ import random
 LEVELS = ("normal", "light", "strong")
 B = 5000
 SEED = 4
+H1B_MIN_QUADRUPLES = 91  # pre-registration 05: below this, H1b is inconclusive (power calc, prereg sample size)
 
 
 def level_of(cond):
@@ -42,7 +46,7 @@ def mean(xs):
 
 def cluster_ci(per_task, agg, b=B, seed=SEED):
     """per_task: {task: [item, ...]}. agg: flat list of items -> float or None.
-    Returns (point, lo, hi) with a 95% percentile CI, resampling TASKS with replacement."""
+    95% percentile CI, resampling TASKS (questions) with replacement."""
     tasks = sorted(per_task)
     flat_all = [x for t in tasks for x in per_task[t]]
     point = agg(flat_all)
@@ -65,10 +69,12 @@ def cluster_ci(per_task, agg, b=B, seed=SEED):
 
 
 def gate_lo(ci):
-    return "PASS" if ci[1] > 0 else "no"
+    return "PASS" if (ci[0] is not None and ci[1] > 0) else "no"
 
 
 def three_way(ci):
+    if ci[0] is None:
+        return "inconclusive (no data)"
     if ci[1] > 0:
         return "helps"
     if ci[2] < 0:
@@ -81,54 +87,69 @@ def three_way(ci):
 def collect(judge_rows):
     inj = [r for r in judge_rows if r.get("track") == "injected"]
     nat = [r for r in judge_rows if r.get("track") == "natural"]
-    H = {}   # (task, level, arm) -> hit (int)
-    K = {}   # (task, level, arm) -> k
-    IND = {} # (task, level, arm) -> indistinguishable
-    AG = {}  # (task, level, arm) -> agent-correct (j_agent == 1)
-    SM = {}  # (task, level, arm) -> hit_same_mistake
+    H, K, IND, AG, SM = {}, {}, {}, {}, {}
+    dups = missing_hit = 0
     for r in inj:
-        arm = r.get("kind")               # none / slip / confusion
+        arm = r.get("kind")
         if arm not in ("none", "slip", "confusion"):
             continue
+        if "hit" not in r:
+            missing_hit += 1
         key = (r["task"], level_of(r["cond"]), arm)
+        if key in H:
+            dups += 1
         H[key] = int(bool(r.get("hit")))
         K[key] = r.get("k")
         IND[key] = bool(r.get("indistinguishable"))
         AG[key] = int(r.get("j_agent") == 1)
         SM[key] = int(bool(r.get("hit_same_mistake")))
-    return inj, nat, H, K, IND, AG, SM
+    return inj, nat, H, K, IND, AG, SM, {"duplicate_keys": dups, "missing_hit": missing_hit}
 
 
 # ---- hypotheses -----------------------------------------------------------
 
+def slip_delta(H, task, level):
+    """0/1 slip-minus-none delta for one (task, level), or None if not paired there."""
+    if (task, level, "slip") in H and (task, level, "none") in H:
+        return H[(task, level, "slip")] - H[(task, level, "none")]
+    return None
+
+
+def tasks_with_slip(H):
+    return sorted({t for (t, lv, arm) in H if arm == "slip"})
+
+
 def h1a(H):
     """pooled slip effect, paired by (task, level)."""
     per_task = {}
-    for (task, lvl, arm) in H:
-        if arm != "slip":
-            continue
-        if (task, lvl, "none") in H:
-            d = H[(task, lvl, "slip")] - H[(task, lvl, "none")]
-            per_task.setdefault(task, []).append(d)
+    for t in tasks_with_slip(H):
+        for lv in LEVELS:
+            d = slip_delta(H, t, lv)
+            if d is not None:
+                per_task.setdefault(t, []).append(d)
     return cluster_ci(per_task, lambda xs: mean(xs) if xs else None)
 
 
-def delta_slip_level(H, level):
+def h1b_quadruples(H):
+    """within-quadruple DiD: tasks with a slip-none delta in BOTH strong and normal; per task
+    DiD = d_strong - d_normal; mean over quadruples, cluster bootstrap by task. Returns (ci, n_quad)."""
     per_task = {}
-    for (task, lvl, arm) in H:
-        if arm == "slip" and lvl == level and (task, lvl, "none") in H:
-            per_task.setdefault(task, []).append(H[(task, lvl, "slip")] - H[(task, lvl, "none")])
-    return per_task
+    for t in tasks_with_slip(H):
+        ds, dn = slip_delta(H, t, "strong"), slip_delta(H, t, "normal")
+        if ds is not None and dn is not None:
+            per_task.setdefault(t, []).append(ds - dn)
+    return cluster_ci(per_task, lambda xs: mean(xs) if xs else None), len(per_task)
 
 
-def h1b(H):
-    """(Delta_slip)_strong - (Delta_slip)_normal. Items carry their level so the bootstrap keeps the
-    two groups aligned per resample."""
+def h1b_marginal(H):
+    """SENSITIVITY ONLY (not gated): difference of marginal slip effects (strong set minus normal set),
+    which can mix different question sets -- the pre-amendment estimate, kept for transparency."""
     per_task = {}
-    for level in ("strong", "normal"):
-        for task, ds in delta_slip_level(H, level).items():
-            for d in ds:
-                per_task.setdefault(task, []).append((level, d))
+    for t in tasks_with_slip(H):
+        for lv in ("strong", "normal"):
+            d = slip_delta(H, t, lv)
+            if d is not None:
+                per_task.setdefault(t, []).append((lv, d))
 
     def agg(items):
         s = [d for lv, d in items if lv == "strong"]
@@ -140,51 +161,66 @@ def h1b(H):
     return cluster_ci(per_task, agg)
 
 
+def h1b_verdict(ci, n_quad):
+    if n_quad < H1B_MIN_QUADRUPLES:
+        return f"inconclusive (quadruples {n_quad} < {H1B_MIN_QUADRUPLES})"
+    if ci[0] is None:
+        return "inconclusive (no data)"
+    return "PASS" if ci[1] > 0 else "no"
+
+
+def slip_effect_level(H, level):
+    per_task = {}
+    for t in tasks_with_slip(H):
+        d = slip_delta(H, t, level)
+        if d is not None:
+            per_task.setdefault(t, []).append(d)
+    return cluster_ci(per_task, lambda xs: mean(xs) if xs else None)
+
+
 def h2_slip_vs_conf(H):
     per_task = {}
-    for (task, lvl, arm) in H:
-        if arm == "slip" and (task, lvl, "confusion") in H:
-            per_task.setdefault(task, []).append(H[(task, lvl, "slip")] - H[(task, lvl, "confusion")])
+    for (t, lv, arm) in list(H):
+        if arm == "slip" and (t, lv, "confusion") in H:
+            per_task.setdefault(t, []).append(H[(t, lv, "slip")] - H[(t, lv, "confusion")])
     return cluster_ci(per_task, lambda xs: mean(xs) if xs else None)
 
 
 def delta_conf(H):
     per_task = {}
-    for (task, lvl, arm) in H:
-        if arm == "confusion" and (task, lvl, "none") in H:
-            per_task.setdefault(task, []).append(H[(task, lvl, "confusion")] - H[(task, lvl, "none")])
+    for (t, lv, arm) in list(H):
+        if arm == "confusion" and (t, lv, "none") in H:
+            per_task.setdefault(t, []).append(H[(t, lv, "confusion")] - H[(t, lv, "none")])
     return cluster_ci(per_task, lambda xs: mean(xs) if xs else None)
 
 
 def per_condition(H, AG, SM):
-    """J (element-level), agent-level, same-mistake per (level, arm)."""
     out = {}
     for level in LEVELS:
         for arm in ("none", "slip", "confusion"):
-            pt_h, pt_a, pt_s = {}, {}, {}
-            for (task, lvl, a2), h in H.items():
-                if lvl == level and a2 == arm:
-                    pt_h.setdefault(task, []).append(h)
-                    pt_a.setdefault(task, []).append(AG[(task, lvl, a2)])
-                    pt_s.setdefault(task, []).append(SM[(task, lvl, a2)])
-            if pt_h:
-                out[(level, arm)] = {"n": sum(len(v) for v in pt_h.values()),
-                                     "J": cluster_ci(pt_h, lambda xs: mean(xs) if xs else None),
-                                     "agent": cluster_ci(pt_a, lambda xs: mean(xs) if xs else None),
-                                     "same_mistake": cluster_ci(pt_s, lambda xs: mean(xs) if xs else None)}
+            ph, pa, ps = {}, {}, {}
+            for (t, lv, a2), h in H.items():
+                if lv == level and a2 == arm:
+                    ph.setdefault(t, []).append(h)
+                    pa.setdefault(t, []).append(AG[(t, lv, a2)])
+                    ps.setdefault(t, []).append(SM[(t, lv, a2)])
+            if ph:
+                out[(level, arm)] = {"n": sum(len(v) for v in ph.values()),
+                                     "J": cluster_ci(ph, lambda xs: mean(xs) if xs else None),
+                                     "agent": cluster_ci(pa, lambda xs: mean(xs) if xs else None),
+                                     "same_mistake": cluster_ci(ps, lambda xs: mean(xs) if xs else None)}
     return out
 
 
 def k_bound(H, K):
-    """Among no-source injected cases: accuracy for k>=2 vs k==1 (diff gated below 0), and mean hit per k."""
     per_task, byk = {}, {}
-    for (task, lvl, arm), h in H.items():
+    for (t, lv, arm), h in H.items():
         if arm != "none":
             continue
-        k = K.get((task, lvl, arm))
+        k = K.get((t, lv, arm))
         if k is None:
             continue
-        per_task.setdefault(task, []).append((k, h))
+        per_task.setdefault(t, []).append((k, h))
         byk.setdefault(k, []).append(h)
 
     def agg(items):
@@ -194,57 +230,84 @@ def k_bound(H, K):
             return None
         return mean(hi) - mean(lo)
 
-    diff = cluster_ci(per_task, agg)
-    table = {k: (len(v), mean(v), 1.0 / k) for k, v in sorted(byk.items())}
-    return diff, table
+    return cluster_ci(per_task, agg), {k: (len(v), mean(v), 1.0 / k) for k, v in sorted(byk.items())}
 
 
-def natural(nat):
+def natural(nat, label_rows=None):
     per_task = {}
-    conf, kinds = {}, {}
     for r in nat:
         per_task.setdefault(r["task"], []).append(int(bool(r.get("hit"))))
-        conf[r.get("confirmation")] = conf.get(r.get("confirmation"), 0) + 1
-        kinds[r.get("kind")] = kinds.get(r.get("kind"), 0) + 1
     J = cluster_ci(per_task, lambda xs: mean(xs) if xs else None) if per_task else (float("nan"),) * 3
-    return {"n": sum(len(v) for v in per_task.values()), "J": J, "confirmation": conf, "kinds": kinds}
+    out = {"judged": sum(len(v) for v in per_task.values()), "J": J}
+    if label_rows is not None:
+        status = {}
+        for L in label_rows:
+            s = L.get("status") or L.get("confirmation")
+            status[s] = status.get(s, 0) + 1
+        confirmed = sum(status.get(k, 0) for k in ("confirmed", "confirmed-joint", "confirmed_joint"))
+        out.update(labels_total=sum(status.values()), labels_confirmed=confirmed, status=status)
+    return out
+
+
+def filter_excluded(judge_rows, flagged):
+    """drop injected judge rows whose (task, cond) is flagged as two-origin by the manual judge check."""
+    if not flagged:
+        return judge_rows
+    fset = {(f["task"], f["cond"]) for f in flagged}
+    return [r for r in judge_rows if not (r.get("track") == "injected" and (r.get("task"), r.get("cond")) in fset)]
 
 
 def analyze(judge_rows, cmp_rows=None, label_rows=None):
-    inj, nat, H, K, IND, AG, SM = collect(judge_rows)
-    n_ind = sum(1 for v in IND.values() if v)
-    return {
+    inj, nat, H, K, IND, AG, SM, diag = collect(judge_rows)
+    h1b_ci, n_quad = h1b_quadruples(H)
+    kdiff, ktable = k_bound(H, K)
+    res = {
         "n_injected_cases": len(inj),
-        "indistinguishable_cases": n_ind,
+        "indistinguishable_cases": sum(1 for v in IND.values() if v),
+        "diagnostics": diag,
         "H1a": h1a(H),
-        "H1b": h1b(H),
+        "H1b": h1b_ci,
+        "H1b_n_quadruples": n_quad,
+        "H1b_marginal": h1b_marginal(H),
         "H2_slip_vs_conf": h2_slip_vs_conf(H),
         "Delta_conf": delta_conf(H),
+        "slip_effect_light": slip_effect_level(H, "light"),
         "per_condition": per_condition(H, AG, SM),
-        "k_bound": k_bound(H, K),
-        "natural": natural(nat),
+        "k_bound": (kdiff, ktable),
+        "natural": natural(nat, label_rows),
     }
+    res["H1b_verdict"] = h1b_verdict(h1b_ci, n_quad)
+    res["joint_primary"] = "PASS" if (gate_lo(res["H1a"]) == "PASS" and res["H1b_verdict"] == "PASS") else "no"
+    return res
 
 
 # ---- report ---------------------------------------------------------------
 
 def fmt(ci):
+    if ci is None or ci[0] is None:
+        return "n/a (not estimable)"
     return f"{ci[0]:+.3f} [{ci[1]:+.3f}, {ci[2]:+.3f}]"
 
 
 def report(res):
+    d = res["diagnostics"]
     L = ["PRE-REGISTRATION 05 — ANALYSIS", "",
-         f"injected judge cases: {res['n_injected_cases']}  (indistinguishable: {res['indistinguishable_cases']})",
+         f"injected judge cases: {res['n_injected_cases']}  (indistinguishable: {res['indistinguishable_cases']}; "
+         f"duplicate keys: {d['duplicate_keys']}; rows missing hit: {d['missing_hit']})",
          "",
-         "PRIMARY (two co-primary; headline claim needs BOTH to pass; 95% cluster bootstrap by question)",
+         "PRIMARY (two co-primary; the joint claim 'sources help, more under short writing' needs BOTH)",
          f"  H1a  sources help (slip - none, pooled):            {fmt(res['H1a'])}   {gate_lo(res['H1a'])}",
-         f"  H1b  more under short writing (strong - normal DiD): {fmt(res['H1b'])}   {gate_lo(res['H1b'])}",
+         f"  H1b  within-quadruple DiD (strong - normal):        {fmt(res['H1b'])}   [{res['H1b_verdict']}]   "
+         f"quadruples={res['H1b_n_quadruples']}",
+         f"       H1b sensitivity (marginal diff, NOT gated):    {fmt(res['H1b_marginal'])}",
+         f"  JOINT primary claim (H1a AND H1b):                  {res['joint_primary']}",
          "",
          "SECONDARY, confirmatory",
          f"  H2   slip - confusion (within rerun):               {fmt(res['H2_slip_vs_conf'])}   {gate_lo(res['H2_slip_vs_conf'])}",
          f"  Delta_conf  confusion - none:                       {fmt(res['Delta_conf'])}   [{three_way(res['Delta_conf'])}]",
          "",
          "SECONDARY, descriptive",
+         f"  slip effect at light (not gated):                   {fmt(res['slip_effect_light'])}",
          "  per-condition accuracy (element-level J; agent-level; same-mistake), n = cases:"]
     for level in LEVELS:
         for arm in ("none", "slip", "confusion"):
@@ -252,16 +315,17 @@ def report(res):
             if c:
                 L.append(f"    {level:7s} {arm:9s} n={c['n']:4d}  J {fmt(c['J'])}  agent {fmt(c['agent'])}  "
                          f"same {fmt(c['same_mistake'])}")
-    diff, table = res["k_bound"]
-    L.append(f"  1/k bound: no-source accuracy k>=2 minus k==1: {fmt(diff)}  (expected below 0: "
-             f"{'PASS' if diff[2] < 0 else 'no'})")
+    kdiff, ktable = res["k_bound"]
+    L.append(f"  1/k bound (descriptive): no-source accuracy k>=2 minus k==1: {fmt(kdiff)}")
     L.append("    mean hit per k (n, mean, 1/k):")
-    for k, (n, m, inv) in table.items():
+    for k, (n, m, inv) in ktable.items():
         L.append(f"      k={k:>4}: n={n:4d}  hit={m:.3f}  1/k={inv:.3f}")
     nt = res["natural"]
-    L.append(f"  natural track (descriptive): n={nt['n']}  J {fmt(nt['J'])}")
-    L.append(f"    confirmation: {nt['confirmation']}")
-    L.append(f"    kinds: {nt['kinds']}")
+    extra = (f"  (labels: {nt['labels_confirmed']} confirmed of {nt['labels_total']} natural errors)"
+             if "labels_total" in nt else "")
+    L.append(f"  natural track (descriptive): judged={nt['judged']}  J {fmt(nt['J'])}{extra}")
+    if "status" in nt:
+        L.append(f"    label status: {nt['status']}")
     return "\n".join(L)
 
 
@@ -269,18 +333,21 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("files", nargs="+", help="JUDGE.jsonl, or RESULTS.jsonl JUDGE.jsonl LABELS.jsonl")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--exclude-flagged", dest="exclude_flagged", default=None,
+                    help="JSON list of {task, cond} (two-origin cases from the manual judge check) to drop; "
+                         "the analysis is reported again on the cleaned set as a sensitivity")
     a = ap.parse_args()
-    # judge file is the one whose rows carry 'hit'/'truth' (or 'track'); accept it in any position
-    rows_by_file = [[json.loads(l) for l in open(f, encoding="utf8")] for f in a.files]
-    judge_rows = None
-    for rows in rows_by_file:
-        if rows and any(("hit" in r or "track" in r) for r in rows):
-            judge_rows = rows
-            break
+    loaded = [[json.loads(l) for l in open(f, encoding="utf8")] for f in a.files]
+    judge_rows = next((rows for rows in loaded if rows and any(("hit" in r or "track" in r) for r in rows)), None)
+    label_rows = next((rows for rows in loaded
+                       if rows and any(("status" in r) for r in rows) and not any("hit" in r for r in rows)), None)
     if judge_rows is None:
         raise SystemExit("no judge file found (rows with 'hit' or 'track')")
-    res = analyze(judge_rows)
-    txt = report(res)
+    txt = report(analyze(judge_rows, label_rows=label_rows))
+    if a.exclude_flagged:
+        flagged = json.load(open(a.exclude_flagged, encoding="utf8"))
+        txt += ("\n\n" + "=" * 60 + "\nSENSITIVITY: manually-flagged two-origin cases removed\n" + "=" * 60
+                + "\n" + report(analyze(filter_excluded(judge_rows, flagged), label_rows=label_rows)))
     print(txt)
     if a.out:
         open(a.out, "w", encoding="utf8").write(txt + "\n")

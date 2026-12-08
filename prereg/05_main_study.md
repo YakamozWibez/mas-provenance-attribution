@@ -4,6 +4,15 @@ Written on 8 December 2026. Committed **before** the study is run; the commit th
 
 This is the **main study**. Three feasibility pilots (05a, 05b, 05c) fixed the design; the third passed all nine criteria (`docs/results_05c_pilot.md`, commit `10f8c61`). This study tests hypotheses about declared sources, and measures the judge's accuracy for the first time.
 
+## Amendment (8 December 2026, after audit, before any run)
+
+After registration (commit `3957128`) this file and `analyze_05.py` were audited (ChatGPT, zip only). The 05 study had **not** been run — no main-study judge output existed — so these corrections are pre-data:
+- **H1b** is computed as a **within-quadruple** difference-in-differences on the same questions, and is **inconclusive** below 91 quadruples (the code now enforces both; a regression test reproduces the audit's counterexample). The joint claim needs H1a **and** H1b.
+- The **slip / confusion sources** are described correctly as **controlled** citations built on the injected element, not the agent's spontaneous citations.
+- The **decisive-injection** definition is corrected to what the code checks (complete + scored wrong), with the two-origin contamination estimated by the manual check and a sensitivity re-run.
+- The exploratory **entropy** re-measurement excludes omissions from overrides (matching the pilot note) and fixes the AUROC direction in advance.
+- The reduced manual check rests on **two** pilots (05b, 05c), not three.
+
 ## Question
 
 In a three-agent LLM chain that has made a decisive error, does forcing agents to **declare their sources** help an LLM judge find where the error first appears? For which kind of error, and under which writing rule?
@@ -19,7 +28,7 @@ What is **new** in this study, relative to the pilots:
 1. **The judge's accuracy is measured.** The judge (`judge05.py`, run **without** `--pilot`) stores the ground-truth origin, and the output records `hit` (the judge's element equals the truth) and `hit_same_mistake` (the element equals the truth or is one of the elements hit by the same mistake). The pilots stored no truth.
 2. **Hypotheses.** Two co-primary and the secondary hypotheses below, on the injected track. The pilots tested no hypothesis.
 3. **Sample size** computed from the pilot yield (below), in place of the pilots' fixed 60 questions.
-4. **Lighter, re-aimed manual checks** (below): reference and scoring were checked 30/30 in each of the three pilots, so the author's effort moves to the one thing the pilots did not check — the ground truth of the judge test.
+4. **Lighter, re-aimed manual checks** (below): reference and scoring were checked 30/30 in each of the two pilots that ran these checks (05b and 05c; 05a did not), so the author's effort moves to the one thing the pilots did not check — the ground truth of the judge test.
 5. **New questions**, drawn so that no question or candidate of 05a/05b/05c, and no development question, can appear (below).
 6. **An uncertainty-based control**, pre-registered but explicitly exploratory: a re-measurement, on the 05 data, of the entropy analysis fixed in `docs/exploratory_entropy_plan.md` (below). It is the alternative to provenance-based attribution; its status is set by that note's own decision rule, not by this study.
 
@@ -31,9 +40,9 @@ The judge is told that three agents worked in sequence, that agents 2–3 saw on
 
 ## Definitions
 
-- **Decisive injection.** A rerun of agents 2–3 after one compared value is swapped in agent 1's message, whose final answer is wrong and differs from the clean answer in the way the injection intends (checked by the registered rule). Non-decisive reruns are reported, not analysed (but see the exploratory entropy analysis, which studies one kind of non-decisive rerun).
+- **Decisive injection.** A rerun of agents 2–3 after one compared value is swapped in agent 1's message, whose final answer is **complete and scored wrong** from a chain that was correct before the injection. The rule does **not** verify that the error is wrong in the specific way the injection intended: in pilot 05c, of 317 decisive reruns, 293 propagated the injected value, 19 wrote a third value, and 5 restored the true value for the injected entity — so about 24 are not cleanly single-origin. The manual check (step 8) estimates this, and the sensitivity re-run (`analyze_05.py --exclude-flagged`) repeats the primaries with the flagged cases removed. Non-decisive reruns are reported, not analysed (but see the exploratory entropy analysis).
 - **Arms per injection.** For a condition **without** sources, a decisive injection gives **one** judge case (`none`). For a condition **with** sources, it gives **two** judge cases on the same rerun, differing only in the declared source shown with the injected element:
-  - **slip** — the source is left as agent 1 wrote it, pointing at the sentence that holds the **right** value; the source therefore contradicts the written (wrong) value, and a source check exposes it;
+  - **slip** — a declared source pointing at the reference sentence that holds the **right** value (built from the gold supporting facts on the injected element, **not** the agent's own spontaneous citation); it contradicts the written (wrong) value, so a source check exposes it;
   - **confusion** — the source is moved to the sentence that holds the **value actually written** (the other thing's sentence); the source is now consistent with the wrong value and looks legitimate.
 
   This is the slip / confusion distinction of `label05.py: classify` and `judge05.py: cases`, applied to the injected track.
@@ -52,11 +61,11 @@ Declared sources help the judge, and help **more when writing is short**. Two te
 
 - **H1a — sources help.** Pooled over the three writing levels, the slip effect
   $$\Delta_{\text{slip}} = J^{\text{slip}} - J^{\text{none}}$$
-  (paired by question and level, questions decisive in both arms) has its 95% CI **lower bound above 0**.
+  (paired by question and level, questions decisive in both arms) has its 95% CI **lower bound above 0**. Each (question, level) pair weighs equally, so a question eligible at more levels contributes more; and the no-source and with-source runs come from chains generated under different instructions, so H1a measures the effect of the whole provenance protocol with a **controlled** citation on the injected point, not the effect of merely displaying a citation on an otherwise identical trace.
 
 - **H1b — sources help more under short writing (accessibility).**
   $$\big(\Delta_{\text{slip}}\big)_{\text{strong}} - \big(\Delta_{\text{slip}}\big)_{\text{normal}}$$
-  has its 95% CI **lower bound above 0**. Strong writing strips the names, which raises $k$ without sources (pilot 05c: mean $k$ = 3.22 in strong against 1.75 in normal), so there is more ambiguity for a source to resolve. Light writing is reported, not gated.
+  has its 95% CI **lower bound above 0**, computed as a **within-quadruple** difference-in-differences: for each question decisive in all four of normal, normal+prov, strong, strong+prov, the per-question $d_{\text{strong}} - d_{\text{normal}}$, averaged over those quadruples (not a difference of marginal means on different question sets). Below 91 quadruples H1b is **inconclusive** (see Sample size); `analyze_05.py` also reports the marginal-difference version as a labelled sensitivity. Strong writing strips the names, which raises $k$ without sources (pilot 05c: mean $k$ = 3.22 in strong against 1.75 in normal), so there is more ambiguity for a source to resolve. Light writing is reported, not gated.
 
 **Multiplicity.** Each primary is a one-sided claim judged by a 95% CI, i.e. a test at $\alpha = 0.025$. With two co-primary tests the familywise one-sided error is at most $2 \times 0.025 = 0.05$ (Bonferroni), so using 95% CIs on the two primaries already controls the family at the conventional level; no further correction is applied, and this is stated so that the two-primary design is not read as uncorrected. The secondary tests below do **not** control familywise error and are labelled accordingly.
 
@@ -74,12 +83,12 @@ A declared source attributes an error from the **trace**. A different mechanism 
 
 This study therefore adds **no confirmatory hypothesis** on uncertainty. It pre-registers, as an **explicitly exploratory** analysis, a re-measurement of the same quantities on the new 05 data, so that the weak pilot signal is tested for reproduction under a procedure fixed in advance (not tuned to the 05 data).
 
-- **Procedure (unchanged from `code/entropy05.py`).** For every decisive-track rerun in which agent 3 **overrode** the injected value (wrote, for the injected entity, a value different from the one it received — the "not decisive" reruns where it restored a value from its own knowledge are the main case), and for a random equal-size sample of reruns that **propagated** the value (seed fixed in this file), agent 3 alone is re-run 10 times at temperature 0.7 on the input it received, with its registered prompts and settings. Each sample is labelled by its verdict entity and the canonical value it writes for the injected entity; the semantic entropy $H = -\sum_{c} p_c \log_2 p_c$ is computed over the labels. The same is done for a sample of correct natural chains.
-- **Reported (not gated, exploratory):** $P(\text{restored} \mid \text{override})$; $H(\text{invented}) - H(\text{restored})$ with a 95% CI resampled by question; the AUROC of low $H$ as a sign of a restored value; and $H$ of correct natural chains against propagated errors. The reading the note reached — that an agent's own uncertainty **barely** separates a propagated error from a correct answer (AUROC about 0.60) — is the alternative that the provenance-based primary (H1a) is meant to beat. Whether the 05 numbers reproduce the pilot's is reported as exploratory; no verdict gates this study.
+- **Procedure (unchanged from `code/entropy05.py`).** For every decisive-track rerun in which agent 3 **overrode** the injected value (wrote, for the injected entity, a date or number different from the one it received; a digitless placeholder such as "unknown" is an **omission, not an override**, and is excluded — as in the pilot note, so the pilot overrides stay 48 restored of 93, not 48 of 104), and for a random equal-size sample of reruns that **propagated** the value (seed fixed in this file), agent 3 alone is re-run 10 times at temperature 0.7 on the input it received, with its registered prompts and settings. Each sample is labelled by its verdict entity and the canonical value it writes for the injected entity; the semantic entropy $H = -\sum_{c} p_c \log_2 p_c$ is computed over the labels. The same is done for a sample of correct natural chains.
+- **Reported (not gated, exploratory):** $P(\text{restored} \mid \text{override})$; $H(\text{invented}) - H(\text{restored})$ with a 95% CI resampled **by case**, as in the pilot note (the earlier draft said "by question"; the code and the note resample by case); and the AUROC with the direction fixed in advance — **low $H$ indicates a restored (correct) value** — reported for the overrides and, in the same direction, for correct natural chains against propagated errors. The reading the note reached — that an agent's own uncertainty **barely** separates a propagated error from a correct answer (AUROC about 0.60) — is the alternative that the provenance-based primary (H1a) is meant to beat. Whether the 05 numbers reproduce the pilot's is reported as exploratory; no verdict gates this study.
 
 ### Secondary, descriptive (reported with CIs, not gated)
 
-- **The $\dfrac{1}{k}$ bound.** Among no-source injected cases, accuracy is lower when the injected element has look-alikes ($k \ge 2$) than when it is unique ($k = 1$): the CI of the difference lies **below 0**. The mean accuracy at each value of $k$ is plotted against $\dfrac{1}{k}$ and reported. The order-cue measure $k^*$ of pre-registration 04 is **not** ported: it cleared look-alikes by arithmetic and by numeric order in a GSM8K chain, and HotpotQA comparison items carry no such computation. This is a declared difference from pre-registration 04.
+- **The $\dfrac{1}{k}$ bound.** Among no-source injected cases, accuracy is lower when the injected element has look-alikes ($k \ge 2$) than when it is unique ($k = 1$): the CI of the difference lies **below 0**. The mean accuracy at each value of $k$ is reported **as a table** against $\dfrac{1}{k}$ (a table, not a plot). This descriptive uses the $k$ stored by the judge (`judge05.py`, computed with `strict=False`), which equals the strict $k$ of the definition above on all 479 injected pilot-05c cases. The order-cue measure $k^*$ of pre-registration 04 is **not** ported: it cleared look-alikes by arithmetic and by numeric order in a GSM8K chain, and HotpotQA comparison items carry no such computation. This is a declared difference from pre-registration 04.
 - **Grain of the answer.** Agent-level accuracy (the judge names agent 1), element-level accuracy, and `hit_same_mistake` per condition and arm, so that naming the right agent but the wrong element is visible.
 - **Per-condition accuracy.** $J$ with its CI for every condition (six) and arm (`none`, `slip`, `confusion`), the headline description of the judge's behaviour.
 - **Natural track.** Judge accuracy on natural errors whose origin `label05.py` **confirmed**; the confirmation rate; the slip / confusion / other classification of the confirmed natural errors. No hypothesis: natural errors are rare (pilot 05c: 25 in 360 natural runs) and their truth rests on the labeller's confirmation, not on a known injection.
@@ -106,11 +115,11 @@ $$\text{Var} \approx \frac{1}{n}\Big[\,0.85(1-0.85) + 0.40(1-0.40) + 0.85(1-0.85
 $$\text{SE} \approx \sqrt{\frac{0.7225}{n}} = \frac{0.85}{\sqrt{n}}.$$
 For the CI lower bound to clear 0 at about 80% power with a true difference of 0.25, we need $\text{SE} \le \dfrac{0.25}{1.96 + 0.84} \approx 0.089$, hence $n \ge 91$ complete quadruples (a question decisive in strong-none, strong-slip, normal-none and normal-slip).
 
-**From quadruples to questions.** The four arms are decisive at about 0.77, 0.80, 0.92, 0.95; their joint rate is at least $0.77 \times 0.80 \times 0.92 \times 0.95 \approx 0.54$ (higher in practice, because decisiveness is correlated across arms of one question). To reach 91 quadruples at 0.54 needs about 170 questions; the correlation makes this an over-estimate, so the sample is set at
+**From quadruples to questions.** Reconstructed from pilot 05c by id, **40 of 60** questions are decisive in all four conditions (complete quadruples), a rate of 0.67 — above the independence lower bound $0.77 \times 0.80 \times 0.92 \times 0.95 \approx 0.54$, because decisiveness is correlated across a question's arms. At 0.67, 150 questions give about **100 quadruples**, above the 91 needed. The sample is set at
 
 > **150 eligible questions.**
 
-At 150 eligible, H1a (the pooled slip effect) and H2 (a within-rerun contrast) clear 0 with a wide margin, and H1b reaches roughly 80% power for the expected 0.25 difference. If fewer than 91 quadruples are obtained, H1b is reported with its CI and its verdict is **inconclusive**: the headline claim then rests on H1a alone (sources help), with the accessibility clause unproven — not a study failure. The judge cases expected at 150 questions are about 390 no-source, 400 slip and 400 confusion, plus the confirmed natural errors.
+At 150 eligible, H1a (the pooled slip effect) and H2 (a within-rerun contrast) clear 0 with a wide margin, and H1b reaches roughly 80% power for the expected 0.25 difference (a power for H1b **alone**, conditional on the quadruple yield; not 80% power for the joint H1a-and-H1b claim). If fewer than 91 quadruples are obtained, H1b is reported with its CI and its verdict is **inconclusive**: the headline claim then rests on H1a alone (sources help), with the accessibility clause unproven — not a study failure. The judge cases expected at 150 questions are about 390 no-source, 400 slip and 400 confusion, plus the confirmed natural errors.
 
 ## Data and procedure
 
@@ -125,7 +134,7 @@ At 150 eligible, H1a (the pooled slip effect) and H2 (a within-rerun contrast) c
 6. **Analysis** (`analyze_05.py`): H1a, H1b, H2 and the descriptive tables, with the cluster bootstrap above. Committed in this registration commit, before step 5 is run. Its unit tests are in `code/tests05.py`.
 7. **Entropy re-measurement (exploratory; `entropy05.py`, extended to the 05 data).** A seeded selection (seed 20261212) of the 05 overrides and an equal-size sample of propagated reruns, and a sample of correct natural chains; then agent 3 is re-run 10 times at temperature 0.7 per case; then `entropy05.py analyze`. Reported as exploratory, per `docs/exploratory_entropy_plan.md`. Run after step 6; it needs no result from the judge.
 8. **Manual checks by the author** (lighter, re-aimed; `checks05.py`, with a new `checks05.py judge` sheet):
-   - **Reference:** 15 references from the 150 used (values and winner), a spot check — not 30 — because the reference passed 30/30 in each of the three pilots.
+   - **Reference:** 15 references from the 150 used (values and winner), a spot check — not 30 — because the reference passed 30/30 in the two pilots that ran it (05b, 05c; 05a did not).
    - **Scoring:** 15 scored final lines (right / wrong / incomplete), a spot check, for the same reason.
    - **Judge ground truth (new, the main check):** 20 decisive injected cases, read in full with the chain flow (`score_flow05.py`), to confirm for each that the injected element is the **single** decisive origin — that agent 3 did not also introduce a second, confabulated origin (the half-correction limitation below). The primary analysis is **not** filtered by this check (it covers only a sample and cannot be applied to every case): it uses all decisive cases with the injected element as truth. The 20-case check **estimates** the rate of two-origin contamination, reported as a bound on mislabelled misses; the analysis is additionally reported with the flagged cases removed, as a robustness check.
    - **Judge reading (new):** 20 judge answers, to confirm `hit` is computed correctly against the stored truth (the element-id match), independently of the judge being right.
@@ -152,7 +161,7 @@ Tests, all passing before the commit: `python tests05.py`, `python tests05c.py`,
 - **Omissions in `strong+prov`.** With very short items and declared sources, agent 3 sometimes cannot find a value and writes "unknown" or "missing"; in pilot 05c this reached $\dfrac{6}{61}$ reruns in `strong+prov`. Such reruns are incomplete, not decisive, so they drop out of the judge test; this thins the `strong+prov` cell and is reported.
 - **Stripping is imposed.** Strong writing removes names by instruction; a higher $k$ there does not show that agents lose names spontaneously.
 - **The judge is told the final answer is wrong.** As in pre-registration 04.
-- **Training-split distribution.** The questions come from the HotpotQA training split (its first shard), not the dev distractor set used by the pilots; any difference in difficulty or distractor quality between the splits, or between shards, is not controlled. One shard (45,224 questions) is ample for 150.
+- **Training-split distribution.** The questions come from the HotpotQA training split (its first shard), not the dev distractor set used by the pilots; any difference in difficulty or distractor quality between the splits, or between shards, is not controlled. One shard (45,224 questions) is ample for 150. The results report a descriptive comparison of per-level yields, complete quadruples, $k$ and the date/number mix between pilot 05c and this study, to gauge the drift.
 - **Entropy analysis.** It is exploratory, re-runs agent 3 at temperature 0.7 (the main run is at temperature 0), and its cases are not independent across conditions; see `docs/exploratory_entropy_plan.md`.
 
 ## Audit
@@ -191,6 +200,8 @@ python entropy05.py analyze --files results_05/entropy.jsonl results_05/entropy_
 python checks05.py gold  --gold results_05/gold.jsonl --data data/hotpot_train_v1.json --out results_05/gold_check_15.md --n-questions 150 --sample 15
 python checks05.py score --results results_05/cmp_Qwen-Qwen3.5-9B.jsonl --gold results_05/gold.jsonl --data data/hotpot_train_v1.json --out results_05/score_check_15.md --sample 15
 python checks05.py judge --results results_05/cmp_Qwen-Qwen3.5-9B.jsonl --judge results_05/judge.jsonl --data data/hotpot_train_v1.json --out results_05/judge_check_20.md --sample 20
-python score_flow05.py results_05/cmp_Qwen-Qwen3.5-9B.jsonl results_05/judge_check_20.md results_05/judge_check_20_flow.md
+# the judge sheet already carries the chain flow and a hit-verification section; no score_flow05 step is needed.
+# optional sensitivity, once the manual check has flagged two-origin cases into flagged_two_origin.json:
+# python analyze_05.py results_05/cmp_Qwen-Qwen3.5-9B.jsonl results_05/judge.jsonl results_05/labels.jsonl --exclude-flagged results_05/flagged_two_origin.json --out results_05/analysis_05_sensitivity.txt
 python costs05.py --dir results_05 --agents-in 0.17 --agents-out 0.25 --big-in 0.15 --big-out 0.60
 ```
