@@ -146,6 +146,72 @@ def analyze(a):
     print("tokens:", tot)
 
 
+def classify_attempt(att, task, gold_values, fam):
+    """Category of one injected rerun, by agent 3's value for the injected entity i:
+       propagated   -> agent 3 kept the injected value;
+       restored_true-> agent 3 overrode it with the true value;
+       invented     -> agent 3 overrode it with some other (wrong) value.
+       None         -> the line is incomplete/unreadable (no pair for i): skip."""
+    pairs = fam.pairs_by_entity(att.get("final"), task)
+    if not pairs:
+        return None
+    i = att["entity"]
+    v3 = pairs.get(i)
+    if v3 is None:
+        return None
+    if value_match_strict(v3, att["value"]):
+        return "propagated"
+    if value_match_strict(v3, gold_values[i]):
+        return "restored_true"
+    return "invented"
+
+
+def build_selection(cmp_rows, gold, fam, tasks, pilot, seed):
+    """Pre-registration 05 (selection fixed before the entropy run; mirrors the pilot selection):
+    all overrides of the injected value, an equal-size random sample of propagated reruns, and an
+    equal-size sample of correct natural chains with a random entity. Seed 20261212 in the prereg."""
+    rng = random.Random(seed)
+    overrides, propagated, correct_natural = [], [], []
+    for r in cmp_rows:
+        task = tasks.get(r["task"])
+        if task is None:
+            continue
+        if r.get("outcome") == "correct":
+            correct_natural.append(r)
+        inj = r.get("inj")
+        if not inj:
+            continue
+        gv = gold[r["task"]]["values"]
+        for n, att in enumerate(inj.get("attempts_detail", [])):
+            cat = classify_attempt(att, task, gv, fam)
+            if cat is None:
+                continue
+            rec = {"pilot": pilot, "task": r["task"], "cond": r["cond"], "attempt": n, "category": cat}
+            (propagated if cat == "propagated" else overrides).append(rec)
+    prop_sample = rng.sample(propagated, min(len(overrides), len(propagated)))
+    injected_sel = overrides + prop_sample
+    nat_rows = rng.sample(correct_natural, min(len(overrides), len(correct_natural)))
+    natural_sel = [{"pilot": pilot, "task": r["task"], "cond": r["cond"], "natural": True,
+                    "entity": rng.randrange(2), "category": "natural_correct"} for r in nat_rows]
+    return injected_sel, natural_sel
+
+
+def select(a):
+    from run05 import load_tasks
+    gold = Comparison05b.load_gold(os.path.join(a.results, "gold.jsonl"))
+    fam = make_family(a.family, gold)
+    cmp_rows = [json.loads(l) for l in open(os.path.join(a.results, "cmp_Qwen-Qwen3.5-9B.jsonl"), encoding="utf8")]
+    tasks = {t["id"]: t for t in load_tasks(a.data, sorted({r["task"] for r in cmp_rows}))}
+    inj_sel, nat_sel = build_selection(cmp_rows, gold, fam, tasks, a.pilot, a.seed)
+    json.dump(inj_sel, open(a.out, "w", encoding="utf8"), ensure_ascii=False, indent=1)
+    json.dump(nat_sel, open(a.out_natural, "w", encoding="utf8"), ensure_ascii=False, indent=1)
+    import collections
+    cat = collections.Counter(s["category"] for s in inj_sel)
+    print(f"selection: overrides {cat['restored_true'] + cat['invented']} "
+          f"(restored {cat['restored_true']}, invented {cat['invented']}), propagated {cat['propagated']} "
+          f"-> {a.out} ({len(inj_sel)} cases); natural {len(nat_sel)} -> {a.out_natural}")
+
+
 class MockAgent3:
     """For a cost-free dry run only."""
     def __init__(self, seed=0):
@@ -171,5 +237,13 @@ if __name__ == "__main__":
     r.add_argument("--n", type=int, default=10); r.add_argument("--temperature", type=float, default=0.7)
     r.add_argument("--workers", type=int, default=8)
     z = sp.add_parser("analyze"); z.add_argument("--files", nargs="+", required=True)
+    s = sp.add_parser("select")  # pre-registration 05: build the selection from a results dir (no model calls)
+    s.add_argument("--results", required=True)
+    s.add_argument("--data", default="data/hotpot_dev_distractor_v1.json")
+    s.add_argument("--family", default="05c")
+    s.add_argument("--pilot", default="05")
+    s.add_argument("--seed", type=int, default=20261212)
+    s.add_argument("--out", required=True)
+    s.add_argument("--out-natural", dest="out_natural", required=True)
     a = ap.parse_args()
-    run(a) if a.cmd == "run" else analyze(a)
+    {"run": run, "analyze": analyze, "select": select}[a.cmd](a)

@@ -271,5 +271,59 @@ check("article: untouched when there is none", _article("born ", "1932") == "bor
 check("name: qualifier in brackets and a middle initial", name_match("Michael T. Casey", "Michael Casey (poet)"))
 check("prompt: final line has an example of the form", "Example of the form" in system_prompt05(fam, 3, "strong", True))
 
+# ---------------------------------------------------------------- pre-registration 05 main study (new code)
+import analyze_05 as _A05
+import build_pool05 as _BP05
+import entropy05 as _E05
+from r2.fam05 import make_family as _mkfam
+
+# build_pool05: comparison + prefilter, not yes/no, exclusions
+_pats = _BP05.load_prefilter("prefilter_05b.txt")
+_pooldata = [
+    {"_id": "q1", "type": "comparison", "answer": "1999", "question": "Who was born first, Alice or Bob?"},
+    {"_id": "q2", "type": "comparison", "answer": "yes", "question": "Are both Alice and Bob older than 40?"},
+    {"_id": "q3", "type": "bridge", "answer": "x", "question": "Which film is older, by the same director?"},
+    {"_id": "q4", "type": "comparison", "answer": "5", "question": "Which show has more episodes, A or B?"},
+    {"_id": "q5", "type": "comparison", "answer": "7", "question": "What colour is the sky?"},
+]
+check("build_pool05: pool is comparison+prefilter, not yes/no", _BP05.build_pool(_pooldata, _pats, set()) == ["q1", "q4"])
+check("build_pool05: exclusions removed", _BP05.build_pool(_pooldata, _pats, {"q4"}) == ["q1"])
+check("build_pool05: yes/no detection", _BP05.is_yes_no("Yes") and _BP05.is_yes_no(" no ") and not _BP05.is_yes_no("1999"))
+
+
+def _mk_judge_rows():
+    """strong: none=0 (k=3), slip=1, conf=0; normal: none=1 (k=1), slip=1, conf=1.
+    => H1a 0.5, H1b 1.0, H2 0.5, Delta_conf 0, 1/k diff -1."""
+    rows, spec = [], {"strong": {"none": (0, 3), "slip": (1, 1), "confusion": (0, 1)},
+                      "normal": {"none": (1, 1), "slip": (1, 1), "confusion": (1, 1)}}
+    for i in range(20):
+        for lvl, arms in spec.items():
+            for arm, (h, k) in arms.items():
+                rows.append({"task": f"jt{i}", "cond": lvl if arm == "none" else lvl + "+prov",
+                             "track": "injected", "kind": arm, "k": k, "indistinguishable": False,
+                             "j_agent": 1 if h else 2, "truth": "M1.E1",
+                             "hit": bool(h), "hit_same_mistake": bool(h)})
+    return rows
+
+
+_r05 = _A05.analyze(_mk_judge_rows())
+check("analyze_05: H1a point 0.5, gated pass", abs(_r05["H1a"][0] - 0.5) < 1e-9 and _r05["H1a"][1] > 0)
+check("analyze_05: H1b point 1.0, gated pass", abs(_r05["H1b"][0] - 1.0) < 1e-9 and _r05["H1b"][1] > 0)
+check("analyze_05: H2 point 0.5, gated pass", abs(_r05["H2_slip_vs_conf"][0] - 0.5) < 1e-9 and _r05["H2_slip_vs_conf"][1] > 0)
+check("analyze_05: Delta_conf inconclusive", _A05.three_way(_r05["Delta_conf"]) == "no effect / inconclusive")
+check("analyze_05: 1/k diff below 0", _r05["k_bound"][0][2] < 0)
+check("analyze_05: CI ordering lo<=point<=hi", all(c[1] <= c[0] <= c[2] + 1e-9 for c in
+      (_r05["H1a"], _r05["H1b"], _r05["H2_slip_vs_conf"], _r05["Delta_conf"])))
+
+# entropy05.classify_attempt: propagated / restored_true / invented
+_famc = _mkfam("05c", GOLD)
+_gv = GOLD["t1"]["values"]
+check("entropy05: propagated (kept injected value)",
+      _E05.classify_attempt({"final": "Bea Lund; Ann Moor: 1932; Bea Lund: 7 June 1932", "entity": 0, "value": "1932"}, TASK, _gv, _famc) == "propagated")
+check("entropy05: restored_true (override to the true value)",
+      _E05.classify_attempt({"final": "Ann Moor; Ann Moor: 12 March 1950; Bea Lund: 1932", "entity": 0, "value": "1932"}, TASK, _gv, _famc) == "restored_true")
+check("entropy05: invented (override to another wrong value)",
+      _E05.classify_attempt({"final": "Ann Moor; Ann Moor: 1961; Bea Lund: 1932", "entity": 0, "value": "1932"}, TASK, _gv, _famc) == "invented")
+
 print(f"\nfailures: {len(FAILS)}")
 raise SystemExit(1 if FAILS else 0)

@@ -30,17 +30,20 @@ def gold_sheet(a, data):
     allg = [json.loads(l) for l in open(a.gold, encoding="utf8")]
     used = [g for g in allg if not g.get("checks")][:a.n_questions]
     skipped = [g for g in allg if g.get("checks")]
+    n = a.sample or 30
+    gated = a.sample is None  # pre-reg 05: a 15-case spot check is not gated (reference passed 30/30 in three pilots)
     rng = random.Random(SEED)
-    S = rng.sample(used, min(30, len(used)))
+    S = rng.sample(used, min(n, len(used)))
     L = [f"# Controllo dei riferimenti ({len(S)} casi tra le {len(used)} domande usate)", "",
          *([f"**NON VALUTABILE: " + "; ".join(x for x in [
-             f"{len(S)} casi invece di 30" if len(S) < 30 else "",
+             f"{len(S)} casi invece di {n}" if len(S) < n else "",
              f"{len(used)} domande usate invece di {a.n_questions}" if len(used) < a.n_questions else ""] if x) + ".**", ""]
-           if len(S) < 30 or len(used) < a.n_questions else []),
+           if gated and (len(S) < n or len(used) < a.n_questions) else []),
          "Per ogni caso leggi le frasi di supporto e controlla tre cose: (1) i due VALORI estratti sono giusti;",
          "(2) il VINCITORE di riferimento e' quello che la domanda chiede, dati i due valori (direzione del confronto);",
          "(3) il vincitore e' la risposta del dataset. Scrivi SI solo se tutte e tre sono giuste.",
-         "Soglia: almeno 28 SI su 30.", ""]
+         ("Soglia: almeno 28 SI su 30." if gated else
+          "Controllo a campione (nessuna soglia): il riferimento e' gia' stato verificato 30/30 nei tre pilot."), ""]
     for n, g in enumerate(S, 1):
         c = ctx_of(data[g["id"]])
         L += [f"## {n}. {g['question']}", f"Risposta del dataset: {g['answer']}", ""]
@@ -84,27 +87,32 @@ def score_sheet(a, data):
     """30 scored lines: 12 scored right, 12 wrong, 6 incomplete (any shortfall filled from the other groups)."""
     G = {g["id"]: g for g in map(json.loads, open(a.gold, encoding="utf8"))}
     pool = score_pool([json.loads(l) for l in open(a.results, encoding="utf8")])
+    target = a.sample or 30
+    gated = a.sample is None  # pre-reg 05: a 15-case spot check is not gated (scoring passed 30/30 in three pilots)
     rng = random.Random(SEED)
-    want = {"correct": 12, "wrong": 12, "incomplete": 6}
+    base = round(0.4 * target)
+    want = {"correct": base, "wrong": base, "incomplete": target - 2 * base}
     S = []
     for d, k in want.items():
         grp = [x for x in pool if x["decision"] == d]
         S += rng.sample(grp, min(k, len(grp)))
     short = {d: k - sum(x["decision"] == d for x in S) for d, k in want.items()}
     rest = [x for x in pool if not any(x is y for y in S)]
-    S += rng.sample(rest, min(30 - len(S), len(rest)))
+    S += rng.sample(rest, min(target - len(S), len(rest)))
     rng.shuffle(S)
     got = {d: sum(x["decision"] == d for x in S) for d in want}
     name = {"correct": "GIUSTA", "wrong": "SBAGLIATA", "incomplete": "INCOMPLETA"}
     L = [f"# Controllo della correzione delle risposte ({len(S)} casi)", "",
          f"Quote ottenute: giuste {got['correct']}, sbagliate {got['wrong']}, incomplete {got['incomplete']} "
-         f"(previste 12/12/6" + ("; ripiego: " + ", ".join(f"{name[d]} mancanti {k}" for d, k in short.items() if k > 0)
+         f"(previste {want['correct']}/{want['wrong']}/{want['incomplete']}" + ("; ripiego: " + ", ".join(f"{name[d]} mancanti {k}" for d, k in short.items() if k > 0)
                                 + ", completati dagli altri gruppi" if any(k > 0 for k in short.values()) else "") + ").",
-         *([f"**NON VALUTABILE: {len(S)} casi invece di 30.**"] if len(S) < 30 else []), "",
+         *([f"**NON VALUTABILE: {len(S)} casi invece di {target}.**"] if gated and len(S) < target else []), "",
          "Per ogni caso: la risposta finale degli agenti, la risposta del dataset e i valori giusti.",
          "Il programma ha deciso GIUSTA, SBAGLIATA o INCOMPLETA (manca il verdetto, manca un valore, un nome",
          "non e' riconoscibile, o la riga non e' nella forma richiesta). Scrivi se sei d'accordo (SI/NO).",
-         "Una risposta e' giusta solo se sono giusti il verdetto E i due valori. Soglia: almeno 28 SI su 30.", ""]
+         ("Una risposta e' giusta solo se sono giusti il verdetto E i due valori. Soglia: almeno 28 SI su 30."
+          if gated else "Una risposta e' giusta solo se sono giusti il verdetto E i due valori. "
+          "Controllo a campione (nessuna soglia): lo scoring e' gia' stato verificato 30/30 nei tre pilot."), ""]
     for n, r in enumerate(S, 1):
         g, c = G[r["task"]], ctx_of(data[r["task"]])
         L += [f"## {n}. {data[r['task']]['question']}", f"Caso: {r['case']}", f"Risposta del dataset: {g['answer']}"]
@@ -151,15 +159,52 @@ def origin_sheet(a, data):
     json.dump(key, open(a.out.replace(".md", "_key.json"), "w"), indent=1)
 
 
+def judge_sheet(a, data):
+    """Pre-registration 05 (new, the main manual check): decisive injected cases read in full, to confirm the
+    injected element is the SINGLE decisive origin -- that agent 3 did not also add a second, confabulated origin
+    (the half-correction case). Descriptive: it estimates the two-origin contamination of the judge ground truth."""
+    rows = [json.loads(l) for l in open(a.results, encoding="utf8")]
+    cases = [r for r in rows if r.get("inj") and r["inj"].get("decisive")]
+    n = a.sample or 20
+    S = random.Random(SEED).sample(cases, min(n, len(cases)))
+    L = [f"# Controllo della verita' del giudice ({len(S)} casi iniettati decisivi)", "",
+         "La verita' del test del giudice e' l'elemento iniettato nell'agente 1. Qui controlli che sia davvero",
+         "l'UNICA origine decisiva: che l'agente 3 non abbia aggiunto un secondo errore suo (per esempio una data",
+         "'corretta' a memoria e sbagliata, come nel caso Landon del 05c). Scrivi UNICA oppure DUE (due origini).",
+         "Solo descrittivo: serve a stimare la contaminazione, non e' una soglia.", ""]
+    key = []
+    for k, r in enumerate(S, 1):
+        inj, d = r["inj"], data[r["task"]]
+        L += [f"## {k}. {d['question']}  (condizione {r['cond']})", f"Risposta del dataset: {d['answer']}",
+              f"Elemento iniettato: **{inj['element']}**",
+              f"- testo originale: `{inj.get('original_text')}`",
+              f"- testo iniettato: `{inj.get('new_text')}`", "",
+              "Messaggi degli agenti (rerun iniettato; il ragionamento privato non e' mostrato):", "```"]
+        for m, msg in enumerate(inj["run"]["messages"][1:], 1):
+            L.append(f"--- AGENTE {m} ---")
+            for e in msg["elements"]:
+                if e["id"].endswith(".R"):
+                    continue
+                mark = "   <== INIETTATO" if e["id"] == inj["element"] else ""
+                src = f"   (fonti: {', '.join(e['sources'])})" if e.get("sources") else ""
+                L.append(f"[{e['id']}] {'FINAL: ' if e.get('final') else ''}{e['text']}{src}{mark}")
+        L += ["```", f"Risposta finale: `{inj['run']['final']}`", "", "Una sola origine? UNICA / DUE: ___", ""]
+        key.append({"n": k, "task": r["task"], "cond": r["cond"], "injected_element": inj["element"]})
+    open(a.out, "w", encoding="utf8").write("\n".join(L))
+    json.dump(key, open(a.out.replace(".md", "_key.json"), "w"), indent=1)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["gold", "score", "origin"])
+    ap.add_argument("what", choices=["gold", "score", "origin", "judge"])
     ap.add_argument("--gold"); ap.add_argument("--results"); ap.add_argument("--labels")
     ap.add_argument("--data", required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--n-questions", dest="n_questions", type=int, default=60, help="questions used by the pilot")
+    ap.add_argument("--sample", type=int, default=None,
+                    help="pre-registration 05: sample size (gold/score spot check 15; judge 20)")
     a = ap.parse_args()
     data = {r["_id"]: r for r in json.load(open(a.data, encoding="utf8"))}
-    {"gold": gold_sheet, "score": score_sheet, "origin": origin_sheet}[a.what](a, data)
+    {"gold": gold_sheet, "score": score_sheet, "origin": origin_sheet, "judge": judge_sheet}[a.what](a, data)
     print(f"written {a.out}")
 
 
