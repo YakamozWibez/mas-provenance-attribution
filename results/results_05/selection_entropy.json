@@ -1,0 +1,1542 @@
+[
+ {
+  "pilot": "05",
+  "task": "5adfda8255429925eb1afabf",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5abe7e0255429976d4830b35",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5ab9c795554299753720f867",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5ab9c795554299753720f867",
+  "cond": "normal+prov",
+  "attempt": 1,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a8f19fd554299458435d574",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5abc16df554299114383a0e2",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5abc16df554299114383a0e2",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5abc16df554299114383a0e2",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5abc16df554299114383a0e2",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a8f19fd554299458435d574",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a8f19fd554299458435d574",
+  "cond": "normal+prov",
+  "attempt": 1,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a79ed1e5542994f819ef108",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5abd9ea05542996e802b4806",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5abd9ea05542996e802b4806",
+  "cond": "normal+prov",
+  "attempt": 1,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a79dd1d5542996c55b2dc89",
+  "cond": "light",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77822f55429949eeb29eaa",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77822f55429949eeb29eaa",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a8f9387554299458435d67c",
+  "cond": "light",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a8f9387554299458435d67c",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a79c2235542996c55b2dc64",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5ae4cef55542990ba0bbb14f",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5ae4cef55542990ba0bbb14f",
+  "cond": "light",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5ae4cef55542990ba0bbb14f",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5ae4cef55542990ba0bbb14f",
+  "cond": "strong",
+  "attempt": 1,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5adc27e15542994650320c93",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7b1dc7554299042af8f6e1",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77b0a95542997042120ae3",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77b0a95542997042120ae3",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5abae4fa554299660624166b",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5ae1460455429920d5234370",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5ae1460455429920d5234370",
+  "cond": "light",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5ae1460455429920d5234370",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a8ce14a554299441c6b9f4e",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a8192b455429926c1cdad3f",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7bed9e5542996dd594b851",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77e86755429967ab1052e2",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77e92755429949eeb29fa2",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77e92755429949eeb29fa2",
+  "cond": "light",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77e92755429949eeb29fa2",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5ac07a0b5542996f0d89cbef",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7a120e5542996a35c170b6",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7a120e5542996a35c170b6",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5ae513885542993aec5ec12f",
+  "cond": "light",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5ae513885542993aec5ec12f",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5ac07a0b5542996f0d89cbef",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5ac07a0b5542996f0d89cbef",
+  "cond": "normal",
+  "attempt": 1,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77677e5542993569682d80",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a78fc2155429974737f7935",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a79f2185542996a35c1703d",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a76052c554299109176e60b",
+  "cond": "light",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a76052c554299109176e60b",
+  "cond": "light",
+  "attempt": 1,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a76052c554299109176e60b",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a76052c554299109176e60b",
+  "cond": "strong",
+  "attempt": 1,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a76052c554299109176e60b",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5ae33ff35542992e3233c339",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5ae33ff35542992e3233c339",
+  "cond": "normal",
+  "attempt": 1,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5ae33ff35542992e3233c339",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5ae33ff35542992e3233c339",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77bb6655429967ab105250",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a73280a5542991f29ee2d17",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a75f5e855429976ec32bcc0",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7a380f5542990783324ec8",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7a380f5542990783324ec8",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7a380f5542990783324ec8",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5ab808755542990e739ec7f2",
+  "cond": "light",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7a380f5542990783324ec8",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7a380f5542990783324ec8",
+  "cond": "normal",
+  "attempt": 1,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5ab808755542990e739ec7f2",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a862592554299211dda2a8a",
+  "cond": "light",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a862592554299211dda2a8a",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7b601e5542995eb53be930",
+  "cond": "light",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7b601e5542995eb53be930",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7605e655429976ec32bce8",
+  "cond": "light",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7b4aab55429931da12ca5e",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a797d265542994bb9457019",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7149115542994082a3e768",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7149115542994082a3e768",
+  "cond": "normal+prov",
+  "attempt": 1,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a72b80a5542992359bc3183",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a74dfad55429974ef308c84",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a88796c554299206df2b2ab",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a88796c554299206df2b2ab",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a8b3e4c55429949d91db502",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a8b3e4c55429949d91db502",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77791755429949eeb29e51",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77791755429949eeb29e51",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7621155542994ccc9186ec",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7621155542994ccc9186ec",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7cb0605542996dd594b988",
+  "cond": "light",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7cb0605542996dd594b988",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7bce32554299294a54aaf9",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7bce32554299294a54aaf9",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7cb0605542996dd594b988",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7cb0605542996dd594b988",
+  "cond": "strong",
+  "attempt": 1,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7bff115542990527d55440",
+  "cond": "strong+prov",
+  "attempt": 1,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a90a1985542990a98493673",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a90a1985542990a98493673",
+  "cond": "normal+prov",
+  "attempt": 1,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7a39155542994f819ef16b",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a762967554299109176e68d",
+  "cond": "light",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a762967554299109176e68d",
+  "cond": "light",
+  "attempt": 1,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a762967554299109176e68d",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a762967554299109176e68d",
+  "cond": "light+prov",
+  "attempt": 1,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a762967554299109176e68d",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a762967554299109176e68d",
+  "cond": "strong+prov",
+  "attempt": 1,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a762967554299109176e68d",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a762967554299109176e68d",
+  "cond": "strong",
+  "attempt": 1,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7cbd26554299452d57b9e1",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7cbd26554299452d57b9e1",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "restored_true"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7cbd26554299452d57b9e1",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a8340ad55429954d2e2ec69",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a8340ad55429954d2e2ec69",
+  "cond": "strong+prov",
+  "attempt": 1,
+  "category": "invented"
+ },
+ {
+  "pilot": "05",
+  "task": "5a763b1055429976ec32bd81",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a874f8f5542996432c5725f",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a76206955429976ec32bd24",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5abd9ea05542996e802b4806",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7a0b5e5542996c55b2dcea",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77780d55429967ab1051aa",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ae2b8b9554299492dc91c4d",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ab565af554299494045ef9d",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7537ac5542996c70cfaeb2",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7d2c2d55429907fabef0c5",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a908fc855429916514e74f6",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ae2b8b9554299492dc91c4d",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5abe7e0255429976d4830b35",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a78a6cc554299148911f8fa",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77822f55429949eeb29eaa",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a76052c554299109176e60b",
+  "cond": "strong+prov",
+  "attempt": 1,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ac54aeb5542993e66e822c0",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7b1dc7554299042af8f6e1",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a72b80a5542992359bc3183",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ac25c0b5542992f1f2b3875",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77e86755429967ab1052e2",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ac0b651554299012d1db61a",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5abd9ea05542996e802b4806",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a88796c554299206df2b2ab",
+  "cond": "strong",
+  "attempt": 1,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ac2f3ec5542996773102654",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a73946355429978a71e9034",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a72b80a5542992359bc3183",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7d1d3255429907fabef0b6",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a90b93f5542995651fb51ca",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ab9c04455429970cfb8eb9a",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ae513885542993aec5ec12f",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a737d2455429908901be2c7",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5adcb735554299473435377c",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ab3b08f554299753aec59a0",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ab3b08f554299753aec59a0",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a8340ad55429954d2e2ec69",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7cb0605542996dd594b988",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77535855429966f1a36d04",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7c49b155429907fabeef50",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ac16a145542994ab5c67d1d",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77677e5542993569682d80",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a74bb6a55429929fddd84dc",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7c2096554299683c1c62d0",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77e4ac55429967ab1052df",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7548585542993748c89811",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7a39155542994f819ef16b",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a8b202455429949d91db4c0",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7a7afb5542995eb53be842",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5addfe375542997545bbbde7",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5abd9ea05542996e802b4806",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5abe7e0255429976d4830b35",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5abd9ea05542996e802b4806",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5abae4fa554299660624166b",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a79dd1d5542996c55b2dc89",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a797bc1554299029c4b5f56",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a84bb155542997b5ce3ff3d",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a862592554299211dda2a8a",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a78fa5455429970f5fffe06",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7cbd26554299452d57b9e1",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77780d55429967ab1051aa",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ae0960355429906c02daade",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7621155542994ccc9186ec",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ac4d7695542996feb3fe949",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a78fc2155429974737f7935",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a8f9387554299458435d67c",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a79f2185542996a35c1703d",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7504a755429974ef308cb2",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a763b1055429976ec32bd81",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ab808755542990e739ec7f2",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a75f5e855429976ec32bcc0",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7605e655429976ec32bce8",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7c49b155429907fabeef50",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a8f186f554299458435d56b",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7bb84d554299294a54aaa1",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a740ffc5542993a88ae2ef7",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a78a6cc554299148911f8fa",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a76052c554299109176e60b",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a74c0d85542996c70cfadd5",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a8ce14a554299441c6b9f4e",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a8192b455429926c1cdad3f",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ab565af554299494045ef9d",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7d1d3255429907fabef0b6",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a8ced05554299441c6b9f80",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ae33ff35542992e3233c339",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a89e20555429946c8d6e9f7",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7a02235542996c55b2dcd3",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5adc27e15542994650320c93",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7a576d55429941d65f25c2",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a73946355429978a71e9034",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ab97dd25542996be2020521",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a740ffc5542993a88ae2ef7",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a8347c055429954d2e2ec7e",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77b62d5542992a6e59df94",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77ba005542997042120b03",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ae513885542993aec5ec12f",
+  "cond": "normal",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ab73eaf5542991d32223786",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ac07a0b5542996f0d89cbef",
+  "cond": "strong+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ab565af554299494045ef9d",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7a120e5542996a35c170b6",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a73280a5542991f29ee2d17",
+  "cond": "light+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77bb6655429967ab105250",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5adffeca55429906c02daa9f",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a77a81a55429949eeb29f1d",
+  "cond": "light",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5ae2b8b9554299492dc91c4d",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a737d2455429908901be2c7",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a8f186f554299458435d56b",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7c27175542990527d55464",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a7b1dc7554299042af8f6e1",
+  "cond": "normal+prov",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a738be955429908901be2f9",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "propagated"
+ },
+ {
+  "pilot": "05",
+  "task": "5a72b80a5542992359bc3183",
+  "cond": "strong",
+  "attempt": 0,
+  "category": "propagated"
+ }
+]

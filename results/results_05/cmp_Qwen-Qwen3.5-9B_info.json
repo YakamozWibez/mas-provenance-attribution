@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-08",
+  "model": "Qwen/Qwen3.5-9B",
+  "n": 150,
+  "prompts_hash": "f2810fec2405880e",
+  "config_hash": "2c4e7c64e7023e5b",
+  "config": {
+    "_note": "Pre-registration 05 (main study). Chain design frozen at 05c (run05.py --family 05c). New vs the pilots: the judge's accuracy is measured (judge05.py WITHOUT --pilot), 150 questions from the HotpotQA training split, an exploratory entropy re-measurement. This config differs from config_05c.json ONLY in seed, n_questions and budget; every other field is identical.",
+    "seed": 20261211,
+    "n_questions": 150,
+    "max_tokens": 1500,
+    "temperature": 0.0,
+    "visibility": "spec",
+    "workers": 8,
+    "scorer_model": null,
+    "extra_body": {
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    },
+    "budget": {
+      "max_calls": 12000,
+      "max_cost_usd": 6.0,
+      "price_in_per_mtok": 0.17,
+      "price_out_per_mtok": 0.25
+    },
+    "format_retry": true
+  }
+}
