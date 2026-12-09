@@ -33,3 +33,42 @@ SECONDARY, descriptive
       k=   6: n=   1  hit=1.000  1/k=0.167
   natural track (descriptive): judged=54  J +0.815 [+0.679, +0.953]  (labels: 54 confirmed of 79 natural errors)
     label status: {'confirmed': 41, 'confirmed_joint': 13, 'unconfirmed': 9, 'agent3_origin': 15, 'invalid_label': 1}
+
+============================================================
+SENSITIVITY: manually-flagged two-origin cases removed
+============================================================
+PRE-REGISTRATION 05 — ANALYSIS
+
+injected judge cases: 1181  (indistinguishable: 0; duplicate keys: 0; rows missing hit: 0)
+
+PRIMARY (two co-primary; the joint claim 'sources help, more under short writing' needs BOTH)
+  H1a  sources help (slip - none, pooled):            +0.096 [+0.066, +0.128]   PASS
+  H1b  within-quadruple DiD (strong - normal):        +0.168 [+0.053, +0.274]   [PASS]   quadruples=95
+       H1b sensitivity (marginal diff, NOT gated):    +0.198 [+0.096, +0.300]
+  JOINT primary claim (H1a AND H1b):                  PASS
+
+SECONDARY, confirmatory
+  H2   slip - confusion (within rerun):               +0.157 [+0.125, +0.188]   PASS
+  Delta_conf  confusion - none:                       -0.052 [-0.093, -0.008]   [hurts]
+
+SECONDARY, descriptive
+  slip effect at light (not gated):                   +0.047 [+0.016, +0.085]
+  per-condition accuracy (element-level J; agent-level; same-mistake), n = cases:
+    normal  none      n= 135  J +0.963 [+0.926, +0.993]  agent +0.963 [+0.926, +0.993]  same +0.963 [+0.926, +0.993]
+    normal  slip      n= 135  J +0.993 [+0.978, +1.000]  agent +0.993 [+0.978, +1.000]  same +0.993 [+0.978, +1.000]
+    normal  confusion n= 135  J +0.985 [+0.963, +1.000]  agent +0.985 [+0.963, +1.000]  same +0.985 [+0.963, +1.000]
+    light   none      n= 139  J +0.957 [+0.921, +0.986]  agent +0.964 [+0.928, +0.993]  same +0.957 [+0.921, +0.986]
+    light   slip      n= 133  J +1.000 [+1.000, +1.000]  agent +1.000 [+1.000, +1.000]  same +1.000 [+1.000, +1.000]
+    light   confusion n= 133  J +0.947 [+0.902, +0.985]  agent +0.962 [+0.925, +0.992]  same +0.947 [+0.902, +0.985]
+    strong  none      n= 115  J +0.661 [+0.574, +0.748]  agent +0.748 [+0.670, +0.826]  same +0.661 [+0.574, +0.748]
+    strong  slip      n= 128  J +0.898 [+0.844, +0.945]  agent +0.898 [+0.844, +0.945]  same +0.898 [+0.844, +0.945]
+    strong  confusion n= 128  J +0.477 [+0.391, +0.562]  agent +0.594 [+0.508, +0.680]  same +0.477 [+0.391, +0.562]
+  1/k bound (descriptive): no-source accuracy k>=2 minus k==1: -0.084 [-0.152, -0.014]
+    mean hit per k (n, mean, 1/k):
+      k=   1: n= 145  hit=0.924  1/k=1.000
+      k=   2: n= 169  hit=0.905  1/k=0.500
+      k=   3: n=   2  hit=0.000  1/k=0.333
+      k=   4: n=  72  hit=0.708  1/k=0.250
+      k=   6: n=   1  hit=1.000  1/k=0.167
+  natural track (descriptive): judged=54  J +0.815 [+0.679, +0.953]  (labels: 54 confirmed of 79 natural errors)
+    label status: {'confirmed': 41, 'confirmed_joint': 13, 'unconfirmed': 9, 'agent3_origin': 15, 'invalid_label': 1}
